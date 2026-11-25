@@ -1,3 +1,121 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { Flag, Plus } from 'lucide-vue-next';
+import { isArchived } from '@usta/core';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import { useFmt } from '@/composables/useFmt';
+import { useExcel } from '@/composables/useExcel';
+import { useDataStore } from '@/stores/data';
+import { useUiStore } from '@/stores/ui';
+import TopBar from '@/components/ui/TopBar.vue';
+import Segmented from '@/components/ui/Segmented.vue';
+import BigButton from '@/components/ui/BigButton.vue';
+import Skeleton from '@/components/ui/Skeleton.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import LoadError from '@/components/LoadError.vue';
+import ExcelIcon from '@/components/ExcelIcon.vue';
+import AttendanceTab from '@/components/site/AttendanceTab.vue';
+import MoneyTab from '@/components/site/MoneyTab.vue';
+
+const props = defineProps<{ id: string }>();
+const { t } = useI18n();
+const f = useFmt();
+const data = useDataStore();
+const ui = useUiStore();
+const route = useRoute();
+const router = useRouter();
+const excel = useExcel();
+
+onMounted(() => data.load());
+
+const site = computed(() => data.siteById.get(props.id));
+
+const tab = computed<'att' | 'pul'>({
+  get: () => (route.query.tab === 'pul' ? 'pul' : 'att'),
+  set: (v) => router.replace({ query: v === 'pul' ? { tab: 'pul' } : {} }),
+});
+
+const canReopen = computed(
+  () => site.value?.status === 'finished' && !isArchived(site.value, data.today),
+);
+
+async function reopen() {
+  if (site.value && (await data.reopenSite(site.value.id))) ui.toast(t('finish.reopened'), 'ok');
+}
+
+const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
+</script>
+
 <template>
-  <main class="page pt-6">SiteView</main>
+  <main class="page pb-[110px]">
+    <template v-if="data.status === 'ready' && site">
+      <TopBar
+        :title="site.name"
+        :subtitle="t('site.since', { date: f.dmy(site.startDate) })"
+        back="/"
+      />
+
+      <div
+        v-if="site.status === 'finished'"
+        class="mb-3 flex items-center justify-between gap-3 rounded-[14px] bg-chip px-4 py-2.5"
+      >
+        <span class="text-[16px] font-bold">{{ t('site.finished') }}</span>
+        <button
+          v-if="canReopen"
+          type="button"
+          class="h-[40px] rounded-[10px] bg-surface px-3 text-[15px] font-bold"
+          @click="reopen"
+        >
+          {{ t('site.reopen') }}
+        </button>
+      </div>
+
+      <Segmented
+        v-model="tab"
+        :options="[
+          { value: 'att', label: t('site.tabAttendance') },
+          { value: 'pul', label: t('site.tabMoney') },
+        ]"
+        class="mb-4"
+      />
+
+      <AttendanceTab v-if="tab === 'att'" :site="site" />
+      <MoneyTab v-else ref="moneyTab" :site="site" />
+
+      <div class="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pt-3">
+        <div class="mx-auto flex max-w-[480px] gap-3 px-4">
+          <template v-if="tab === 'att'">
+            <BigButton variant="dark" @click="router.push(`/obyekt/${site.id}/tugatish`)">
+              <Flag :size="22" :stroke-width="2.25" />{{ t('site.finish') }}
+            </BigButton>
+            <button
+              type="button"
+              class="flex h-[58px] w-[64px] shrink-0 items-center justify-center rounded-[16px] border border-line-strong bg-surface disabled:opacity-50"
+              :aria-label="t('site.excel')"
+              :disabled="excel.busy.value"
+              @click="excel.site(site.id)"
+            >
+              <ExcelIcon />
+            </button>
+          </template>
+          <BigButton v-else @click="moneyTab?.openPay()">
+            <Plus :size="24" :stroke-width="2.5" />{{ t('money.addPayment') }}
+          </BigButton>
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
+      <div class="pt-6">
+        <Skeleton v-if="data.status === 'loading' || data.status === 'idle'" :h="60" :rows="6" />
+        <LoadError v-else-if="data.status === 'error'" @retry="data.load(true)" />
+        <EmptyState v-else :title="t('site.notFound')">
+          <BigButton variant="dark" size="md" @click="router.replace('/')">
+            {{ t('common.back') }}
+          </BigButton>
+        </EmptyState>
+      </div>
+    </template>
+  </main>
 </template>
