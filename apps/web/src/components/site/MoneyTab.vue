@@ -1,12 +1,282 @@
 <script setup lang="ts">
-import type { Site } from '@usta/core';
+import { computed, ref } from 'vue';
+import { Ellipsis, Send } from 'lucide-vue-next';
+import { toUzs, type Payment, type SettleRow, type Site } from '@usta/core';
+import { useI18n } from 'vue-i18n';
+import { useFmt } from '@/composables/useFmt';
+import { useShareWorker } from '@/composables/useShareWorker';
+import { useDataStore } from '@/stores/data';
+import Tag from '@/components/ui/Tag.vue';
+import PaySheet from './PaySheet.vue';
+import PaymentHistorySheet from './PaymentHistorySheet.vue';
+import TotalSheet from './TotalSheet.vue';
+import PromiseSheet from './PromiseSheet.vue';
 
-defineProps<{ site: Site }>();
+const props = defineProps<{ site: Site }>();
+const { t } = useI18n();
+const f = useFmt();
+const data = useDataStore();
+const { share } = useShareWorker();
 
-function openPay() {}
+const s = computed(() => data.settlement(props.site.id));
+const fixedRows = computed(() => s.value?.rows.filter((r) => r.payType !== 'percent') ?? []);
+const percentRows = computed(() => s.value?.rows.filter((r) => r.payType === 'percent') ?? []);
+const progress = computed(() => {
+  const v = s.value;
+  if (!v?.totalUzs) return 0;
+  return Math.min(100, Math.max(0, (v.clientPaid / v.totalUzs) * 100));
+});
+
+const worker = (id: string) => data.workerById.get(id);
+
+function rateLine(r: SettleRow): string {
+  if (r.payType === 'piece') return r.pieceAmount ? t('money.piece') : t('money.pieceAfter');
+  const rate =
+    r.payType === 'monthly'
+      ? t('money.perMonth', { v: f.money(r.rate) })
+      : t('money.perDay', { v: f.money(r.rate) });
+  const days = f.days(r.days, r.overtimeHours);
+  return `${r.isHelper ? t('money.helperDays', { days }) : days} · ${rate}`;
+}
+
+/** `$200 (1$ = 11 980) + 604 000` */
+function usdLine(workerId: string): string | null {
+  const ps = data
+    .paymentsOf(props.site.id)
+    .filter((p: Payment) => p.direction === 'out' && p.workerId === workerId);
+  const usd = ps.filter((p) => p.money.currency === 'USD');
+  if (!usd.length) return null;
+  const parts = usd.map(
+    (p) => `${f.money(p.money.amount, 'USD')} (1$ = ${f.money(p.money.rateToUzs)})`,
+  );
+  const som = ps.filter((p) => p.money.currency === 'UZS').reduce((a, p) => a + toUzs(p.money), 0);
+  return parts.join(' + ') + (som > 0 ? ` + ${f.money(som)}` : '');
+}
+
+// --- sheetlar ---
+const payOpen = ref(false);
+const payDir = ref<'out' | 'in'>('out');
+const payWorker = ref<string | null>(null);
+function openPay(direction: 'out' | 'in' = 'out', workerId: string | null = null) {
+  payDir.value = direction;
+  payWorker.value = workerId;
+  payOpen.value = true;
+}
 defineExpose({ openPay });
+
+const histOpen = ref(false);
+const histWorker = ref<string | null>(null);
+function openHistory(id: string) {
+  histWorker.value = id;
+  histOpen.value = true;
+}
+function payFromHistory(id: string) {
+  histOpen.value = false;
+  setTimeout(() => openPay('out', id), 220);
+}
+
+const totalOpen = ref(false);
+const promiseOpen = ref(false);
+
+// uzoq bosish → va'da sanasi
+let pressTimer: ReturnType<typeof setTimeout> | null = null;
+let longPressed = false;
+function pressStart() {
+  longPressed = false;
+  pressTimer = setTimeout(() => {
+    longPressed = true;
+    promiseOpen.value = true;
+  }, 550);
+}
+function pressEnd() {
+  if (pressTimer) clearTimeout(pressTimer);
+  pressTimer = null;
+}
+function cardClick() {
+  if (longPressed) return;
+  openPay('in');
+}
 </script>
 
 <template>
-  <div />
+  <div v-if="s" class="flex flex-col gap-3">
+    <!-- Mijoz kartasi -->
+    <div
+      v-if="s.totalUzs !== null"
+      role="button"
+      tabindex="0"
+      class="relative rounded-[20px] bg-dark-card p-4 pb-5 text-white select-none"
+      @pointerdown="pressStart"
+      @pointerup="pressEnd"
+      @pointerleave="pressEnd"
+      @pointercancel="pressEnd"
+      @contextmenu.prevent
+      @click="cardClick"
+      @keydown.enter="openPay('in')"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[16px] font-semibold text-white/75">{{ t('money.clientPaid') }}</span>
+        <div class="flex items-center gap-1">
+          <span
+            v-if="site.clientPromiseDate"
+            class="rounded-full bg-highlight px-3 py-1 text-[15px] font-bold text-ink"
+          >
+            {{ t('money.promise', { date: f.dm(site.clientPromiseDate) }) }}
+          </span>
+          <button
+            type="button"
+            class="-mr-2 flex size-11 items-center justify-center rounded-full text-white/70"
+            :aria-label="t('money.setPromise')"
+            @click.stop="promiseOpen = true"
+            @pointerdown.stop
+          >
+            <Ellipsis :size="22" />
+          </button>
+        </div>
+      </div>
+      <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
+        <p class="tabular-nums">
+          <span class="text-[32px] font-extrabold">{{ f.money(s.clientPaid) }}</span>
+          <span class="text-[17px] font-semibold text-white/70">
+            / {{ f.compact(s.totalUzs) }}
+          </span>
+        </p>
+        <p
+          v-if="s.clientDebt !== null && s.clientDebt > 0"
+          class="text-[18px] font-bold text-highlight"
+        >
+          {{ t('money.debt', { v: f.money(s.clientDebt) }) }}
+        </p>
+      </div>
+      <div class="mt-3 h-2 overflow-hidden rounded-full bg-white/20">
+        <div class="h-full rounded-full bg-highlight" :style="{ width: `${progress}%` }" />
+      </div>
+    </div>
+    <div v-else class="flex items-center justify-between gap-3 rounded-[20px] bg-dark-card p-4">
+      <span class="text-[17px] font-semibold text-white/85">{{ t('money.noTotal') }}</span>
+      <button
+        type="button"
+        class="h-[44px] shrink-0 rounded-[10px] bg-highlight px-4 text-[16px] font-bold text-ink"
+        @click="totalOpen = true"
+      >
+        {{ t('money.enterTotal') }}
+      </button>
+    </div>
+
+    <!-- Kunlik / oylik / ishbay -->
+    <div
+      v-for="r in fixedRows"
+      :key="r.workerId"
+      role="button"
+      tabindex="0"
+      class="card flex items-center gap-2 py-3.5 pr-1.5 pl-4 active:scale-[0.99]"
+      @click="openHistory(r.workerId)"
+      @keydown.enter="openHistory(r.workerId)"
+    >
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <span class="truncate text-[20px] font-bold">{{ worker(r.workerId)?.name }}</span>
+          <Tag :role="worker(r.workerId)?.roleTag ?? 'shogird'" />
+        </div>
+        <p class="mt-0.5 text-[15px] text-muted">{{ rateLine(r) }}</p>
+        <p class="text-[15px] text-muted">
+          {{ t('money.calc', { v: f.money(r.earned ?? 0) }) }} ·
+          {{ t('money.got', { v: f.money(r.paid) }) }}
+        </p>
+      </div>
+      <div class="shrink-0 text-right">
+        <p class="text-[14px] text-muted">
+          {{ (r.remaining ?? 0) < 0 ? t('money.overpaid') : t('money.remains') }}
+        </p>
+        <p v-if="r.remaining === 0 && (r.earned ?? 0) > 0" class="text-[19px] font-bold text-ok">
+          {{ t('money.paidOff') }} ✓
+        </p>
+        <p
+          v-else
+          class="text-[24px] font-extrabold tabular-nums"
+          :class="(r.remaining ?? 0) < 0 ? 'text-muted' : 'text-accent'"
+        >
+          {{ f.money(Math.abs(r.remaining ?? 0)) }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:bg-chip"
+        :aria-label="t('money.sendLink')"
+        @click.stop="share(r.workerId)"
+      >
+        <Send :size="22" :stroke-width="2" />
+      </button>
+    </div>
+
+    <!-- Foizchilar -->
+    <template v-if="percentRows.length">
+      <h3 class="mt-2 text-[17px] font-bold text-muted">{{ t('money.percentTitle') }}</h3>
+      <div
+        v-for="r in percentRows"
+        :key="r.workerId"
+        role="button"
+        tabindex="0"
+        class="card flex items-center gap-2 py-3.5 pr-1.5 pl-4 active:scale-[0.99]"
+        @click="openHistory(r.workerId)"
+        @keydown.enter="openHistory(r.workerId)"
+      >
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="truncate text-[20px] font-bold">{{ worker(r.workerId)?.name }}</span>
+            <Tag :role="worker(r.workerId)?.roleTag ?? 'shogird'" />
+          </div>
+          <p class="mt-0.5 text-[15px] text-muted">
+            <template v-if="r.earned === null">
+              {{ t('money.percentAfter', { p: r.percent ?? 0 }) }}
+            </template>
+            <template v-else>
+              {{ t('money.percentDone', { p: r.percent ?? 0, v: f.money(r.earned) }) }}
+            </template>
+          </p>
+          <p v-if="usdLine(r.workerId)" class="text-[15px] text-muted">
+            {{ usdLine(r.workerId) }}
+          </p>
+        </div>
+        <div class="shrink-0 text-right">
+          <template v-if="r.remaining === null">
+            <p class="text-[14px] text-muted">{{ t('money.received') }}</p>
+            <p class="text-[24px] font-extrabold tabular-nums">{{ f.money(r.paid) }}</p>
+          </template>
+          <template v-else>
+            <p class="text-[14px] text-muted">{{ t('money.remains') }}</p>
+            <p v-if="r.remaining === 0" class="text-[19px] font-bold text-ok">
+              {{ t('money.paidOff') }} ✓
+            </p>
+            <p v-else class="text-[24px] font-extrabold text-accent tabular-nums">
+              {{ f.money(r.remaining) }}
+            </p>
+          </template>
+        </div>
+        <button
+          type="button"
+          class="flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:bg-chip"
+          :aria-label="t('money.sendLink')"
+          @click.stop="share(r.workerId)"
+        >
+          <Send :size="22" :stroke-width="2" />
+        </button>
+      </div>
+    </template>
+
+    <PaySheet
+      v-model:open="payOpen"
+      :site="site"
+      :initial-direction="payDir"
+      :initial-worker-id="payWorker"
+    />
+    <PaymentHistorySheet
+      v-model:open="histOpen"
+      :site="site"
+      :worker-id="histWorker"
+      @pay="payFromHistory"
+    />
+    <TotalSheet v-model:open="totalOpen" :site="site" />
+    <PromiseSheet v-model:open="promiseOpen" :site="site" />
+  </div>
 </template>
