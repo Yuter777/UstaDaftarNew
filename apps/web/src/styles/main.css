@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+
+/* Dizayn tokenlari (tokens.css) 3-bosqichda qo‘shiladi. */
+
+html,
+body {
+  background: #f4f2ee;
+  color: #1c1a17;
+}
