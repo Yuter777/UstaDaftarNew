@@ -1,3 +1,58 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { Send } from 'lucide-vue-next';
+import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
+import type { AuthProvider } from '@/data';
+import { useAuthStore } from '@/stores/auth';
+import { useUiStore } from '@/stores/ui';
+import BigButton from '@/components/ui/BigButton.vue';
+
+const { t } = useI18n();
+const auth = useAuthStore();
+const ui = useUiStore();
+const route = useRoute();
+const router = useRouter();
+const busy = ref(false);
+
+function next() {
+  const n = route.query.next;
+  return typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/';
+}
+
+onMounted(async () => {
+  await auth.init();
+  if (auth.session) router.replace(next());
+});
+
+async function signIn(p: AuthProvider) {
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await auth.signIn(p);
+    router.replace(next());
+  } catch {
+    ui.toast(t('errors.offline'), 'error');
+  } finally {
+    busy.value = false;
+  }
+}
+</script>
+
 <template>
-  <main class="page pt-6">LoginView</main>
+  <main class="page flex flex-col justify-center pb-10">
+    <div class="flex flex-col items-center text-center">
+      <img src="/favicon.svg" alt="" width="84" height="84" class="rounded-[22px]" />
+      <h1 class="mt-5 text-[34px] font-extrabold tracking-tight">{{ t('app.name') }}</h1>
+      <p class="mt-1 text-[17px] text-muted">{{ t('login.tagline') }}</p>
+    </div>
+    <div class="mt-10 flex flex-col gap-3">
+      <BigButton :disabled="busy" @click="signIn('telegram')">
+        <Send :size="22" :stroke-width="2.25" />{{ t('login.telegram') }}
+      </BigButton>
+      <BigButton variant="secondary" :disabled="busy" @click="signIn('google')">
+        <span class="text-[20px] font-extrabold">G</span>{{ t('login.google') }}
+      </BigButton>
+    </div>
+  </main>
 </template>
