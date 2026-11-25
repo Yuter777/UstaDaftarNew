@@ -36,7 +36,10 @@ function apply() {
         <p class="text-[14px] text-muted">
           {{ source === 'manual' ? t('fx.manual') : t('fx.cbuToday') }}
           <template v-if="props.usdAmount > 0">
-            · = {{ f.money(props.usdAmount * rate) }} {{ t('common.som') }}
+            ·
+            <span class="whitespace-nowrap"
+              >= {{ f.money(props.usdAmount * rate) }} {{ t('common.som') }}</span
+            >
           </template>
         </p>
       </div>

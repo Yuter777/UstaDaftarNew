@@ -25,3 +25,11 @@ pnpm format       # Prettier
 ```
 
 Ma’lumot manbasi: `apps/web/.env.local` da `VITE_DATA_SOURCE=mock|supabase` (namuna: `apps/web/.env.example`).
+
+## Mock rejim (backend hali yo‘q)
+
+- Ma’lumotlar brauzer `localStorage`’ida saqlanadi (`usta-daftar:mock:v1`). Namuna ma’lumot bugungi sanaga nisbatan yaratiladi.
+- Namunani qayta tiklash: brauzer konsolida `localStorage.clear()` va sahifani yangilash.
+- Telegramdan tashqarida `/kirish` ochiladi — istalgan tugma namuna foydalanuvchi bilan kiradi.
+- Ulashilgan link namunasi: `/h/demo-temur` (mock’da faqat shu brauzerda ishlaydi).
+- USD kursi mock’da qat’iy `11 980`.

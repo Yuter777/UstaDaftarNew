@@ -20,9 +20,11 @@ const model = defineModel<T>({ required: true });
       role="tab"
       type="button"
       :aria-selected="model === o.value"
-      class="flex-1 truncate rounded-[12px] px-3 font-semibold transition-colors"
+      class="min-w-0 flex-1 truncate rounded-[12px] px-2 font-semibold transition-colors"
       :class="[
-        size === 'sm' ? 'h-[38px] rounded-[9px] text-[16px]' : 'h-[48px] text-[18px]',
+        size === 'sm'
+          ? 'h-[38px] rounded-[9px] text-[15px]'
+          : 'h-[48px] text-[17px] max-[400px]:text-[15px]',
         model === o.value
           ? dark
             ? 'bg-ink text-white'

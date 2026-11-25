@@ -139,12 +139,12 @@ async function save() {
 <template>
   <BottomSheet v-model:open="open" :closable="true">
     <template #header>
-      <div class="flex flex-1 items-center gap-1 rounded-[16px] bg-bg p-1.5">
+      <div class="flex min-w-0 flex-1 items-center gap-1 rounded-[16px] bg-bg p-1">
         <button
           v-for="d in ['out', 'in'] as const"
           :key="d"
           type="button"
-          class="h-[48px] flex-1 truncate rounded-[12px] px-2 text-[17px] font-bold"
+          class="h-[48px] min-w-0 flex-1 truncate rounded-[12px] px-1 text-[16px] tracking-tight max-[380px]:text-[14px] font-bold"
           :class="direction === d ? 'bg-ink text-white' : 'text-muted'"
           :aria-pressed="direction === d"
           @click="direction = d"

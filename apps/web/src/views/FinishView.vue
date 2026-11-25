@@ -149,8 +149,8 @@ async function reopen() {
         <section class="card flex items-center gap-3 p-4">
           <div class="min-w-0 flex-1">
             <p class="text-[15px] font-semibold text-muted">{{ t('finish.period') }}</p>
-            <p class="text-[24px] font-extrabold tabular-nums">
-              {{ f.dm(site.startDate) }} →
+            <p class="text-[22px] leading-snug font-extrabold tabular-nums max-[380px]:text-[19px]">
+              <span class="whitespace-nowrap">{{ f.dm(site.startDate) }} →</span>
               <DateField
                 v-model="endDate"
                 variant="link"
@@ -158,7 +158,7 @@ async function reopen() {
                 :max="data.today"
                 :label="t('finish.period')"
               >
-                <span class="underline decoration-dotted underline-offset-4">
+                <span class="whitespace-nowrap underline decoration-dotted underline-offset-4">
                   {{ f.dmy(endDate) }}
                 </span>
               </DateField>
@@ -185,14 +185,14 @@ async function reopen() {
             v-model:source="source"
           />
           <div
-            class="mt-3 flex items-center justify-between rounded-[12px] bg-accent-soft px-4 py-3 text-[16px]"
+            class="mt-3 flex flex-wrap items-center justify-between gap-x-3 rounded-[12px] bg-accent-soft px-4 py-3 text-[16px]"
           >
-            <span>
+            <span class="whitespace-nowrap">
               {{ t('finish.clientPaid') }} <b>{{ f.compact(preview.clientPaid) }}</b>
             </span>
             <span
               v-if="preview.clientDebt !== null && preview.clientDebt > 0"
-              class="font-bold text-accent-text"
+              class="font-bold whitespace-nowrap text-accent-text"
             >
               {{ t('finish.debt', { v: f.money(preview.clientDebt) }) }}
             </span>
@@ -222,7 +222,9 @@ async function reopen() {
               :placeholder="t('finish.pieceInput')"
               input-class="field !min-h-[44px] !w-[150px] text-right"
             />
-            <b v-else class="tabular-nums">{{ f.money(r.earned ?? 0) }}</b>
+            <b v-else class="shrink-0 whitespace-nowrap tabular-nums">{{
+              f.money(r.earned ?? 0)
+            }}</b>
           </div>
           <div class="mt-2 flex items-center justify-between border-t border-line pt-3 text-[18px]">
             <span class="text-muted">{{ t('finish.deduct') }}</span>

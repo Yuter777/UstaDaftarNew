@@ -29,18 +29,19 @@ const progress = computed(() => {
 
 const worker = (id: string) => data.workerById.get(id);
 
-function rateLine(r: SettleRow): string {
-  if (r.payType === 'piece') return r.pieceAmount ? t('money.piece') : t('money.pieceAfter');
+/** Qator bo‘laklari — har biri raqam o‘rtasidan bo‘linmasligi uchun alohida */
+function rateLine(r: SettleRow): string[] {
+  if (r.payType === 'piece') return [r.pieceAmount ? t('money.piece') : t('money.pieceAfter')];
   const rate =
     r.payType === 'monthly'
       ? t('money.perMonth', { v: f.money(r.rate) })
       : t('money.perDay', { v: f.money(r.rate) });
   const days = f.days(r.days, r.overtimeHours);
-  return `${r.isHelper ? t('money.helperDays', { days }) : days} · ${rate}`;
+  return [r.isHelper ? t('money.helperDays', { days }) : days, rate];
 }
 
 /** `$200 (1$ = 11 980) + 604 000` */
-function usdLine(workerId: string): string | null {
+function usdLine(workerId: string): string[] | null {
   const ps = data
     .paymentsOf(props.site.id)
     .filter((p: Payment) => p.direction === 'out' && p.workerId === workerId);
@@ -50,7 +51,7 @@ function usdLine(workerId: string): string | null {
     (p) => `${f.money(p.money.amount, 'USD')} (1$ = ${f.money(p.money.rateToUzs)})`,
   );
   const som = ps.filter((p) => p.money.currency === 'UZS').reduce((a, p) => a + toUzs(p.money), 0);
-  return parts.join(' + ') + (som > 0 ? ` + ${f.money(som)}` : '');
+  return som > 0 ? [...parts, f.money(som)] : parts;
 }
 
 // --- sheetlar ---
@@ -174,14 +175,22 @@ function cardClick() {
       @keydown.enter="openHistory(r.workerId)"
     >
       <div class="min-w-0 flex-1">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span class="truncate text-[20px] font-bold">{{ worker(r.workerId)?.name }}</span>
           <Tag :role="worker(r.workerId)?.roleTag ?? 'shogird'" />
         </div>
-        <p class="mt-0.5 text-[15px] text-muted">{{ rateLine(r) }}</p>
+        <p class="mt-0.5 text-[15px] text-muted">
+          <template v-for="(seg, i) in rateLine(r)" :key="i">
+            <template v-if="i > 0"> · </template>
+            <span class="whitespace-nowrap">{{ seg }}</span>
+          </template>
+        </p>
         <p class="text-[15px] text-muted">
-          {{ t('money.calc', { v: f.money(r.earned ?? 0) }) }} ·
-          {{ t('money.got', { v: f.money(r.paid) }) }}
+          <span class="whitespace-nowrap">{{
+            t('money.calc', { v: f.money(r.earned ?? 0) })
+          }}</span>
+          ·
+          <span class="whitespace-nowrap">{{ t('money.got', { v: f.money(r.paid) }) }}</span>
         </p>
       </div>
       <div class="shrink-0 text-right">
@@ -193,7 +202,7 @@ function cardClick() {
         </p>
         <p
           v-else
-          class="text-[24px] font-extrabold tabular-nums"
+          class="text-[24px] font-extrabold max-[380px]:text-[20px] tabular-nums"
           :class="(r.remaining ?? 0) < 0 ? 'text-muted' : 'text-accent'"
         >
           {{ f.money(Math.abs(r.remaining ?? 0)) }}
@@ -222,7 +231,7 @@ function cardClick() {
         @keydown.enter="openHistory(r.workerId)"
       >
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span class="truncate text-[20px] font-bold">{{ worker(r.workerId)?.name }}</span>
             <Tag :role="worker(r.workerId)?.roleTag ?? 'shogird'" />
           </div>
@@ -235,20 +244,28 @@ function cardClick() {
             </template>
           </p>
           <p v-if="usdLine(r.workerId)" class="text-[15px] text-muted">
-            {{ usdLine(r.workerId) }}
+            <template v-for="(seg, i) in usdLine(r.workerId)" :key="i">
+              <template v-if="i > 0"> + </template>
+              <span class="whitespace-nowrap">{{ seg }}</span>
+            </template>
           </p>
         </div>
         <div class="shrink-0 text-right">
           <template v-if="r.remaining === null">
             <p class="text-[14px] text-muted">{{ t('money.received') }}</p>
-            <p class="text-[24px] font-extrabold tabular-nums">{{ f.money(r.paid) }}</p>
+            <p class="text-[24px] font-extrabold max-[380px]:text-[20px] tabular-nums">
+              {{ f.money(r.paid) }}
+            </p>
           </template>
           <template v-else>
             <p class="text-[14px] text-muted">{{ t('money.remains') }}</p>
             <p v-if="r.remaining === 0" class="text-[19px] font-bold text-ok">
               {{ t('money.paidOff') }} ✓
             </p>
-            <p v-else class="text-[24px] font-extrabold text-accent tabular-nums">
+            <p
+              v-else
+              class="text-[24px] font-extrabold max-[380px]:text-[20px] text-accent tabular-nums"
+            >
               {{ f.money(r.remaining) }}
             </p>
           </template>

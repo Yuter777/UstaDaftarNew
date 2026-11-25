@@ -63,30 +63,35 @@ const helperOpen = ref(false);
 
 <template>
   <div>
-    <div class="mb-3 flex items-center gap-1">
-      <button
-        type="button"
-        class="flex size-11 items-center justify-center rounded-full active:bg-chip disabled:opacity-30"
-        :disabled="!canPrev"
-        :aria-label="t('site.prev')"
-        @click="shift(-1)"
-      >
-        <ChevronLeft :size="26" :stroke-width="2.5" />
-      </button>
-      <span class="min-w-0 flex-1 truncate text-center text-[19px] font-bold">{{ title }}</span>
-      <button
-        type="button"
-        class="flex size-11 items-center justify-center rounded-full active:bg-chip disabled:opacity-30"
-        :disabled="!canNext"
-        :aria-label="t('site.next')"
-        @click="shift(1)"
-      >
-        <ChevronRight :size="26" :stroke-width="2.5" />
-      </button>
+    <!-- Tor ekranda (360px) Hafta|Oy keyingi qatorga o‘tadi -->
+    <div class="mb-3 flex flex-wrap items-center justify-end gap-x-1 gap-y-2">
+      <div class="flex min-w-[214px] flex-1 items-center">
+        <button
+          type="button"
+          class="flex size-11 shrink-0 items-center justify-center rounded-full active:bg-chip disabled:opacity-30"
+          :disabled="!canPrev"
+          :aria-label="t('site.prev')"
+          @click="shift(-1)"
+        >
+          <ChevronLeft :size="26" :stroke-width="2.5" />
+        </button>
+        <span class="min-w-0 flex-1 truncate text-center text-[18px] font-bold tracking-tight">
+          {{ title }}
+        </span>
+        <button
+          type="button"
+          class="flex size-11 shrink-0 items-center justify-center rounded-full active:bg-chip disabled:opacity-30"
+          :disabled="!canNext"
+          :aria-label="t('site.next')"
+          @click="shift(1)"
+        >
+          <ChevronRight :size="26" :stroke-width="2.5" />
+        </button>
+      </div>
       <Segmented
         v-model="mode"
         size="sm"
-        class="ml-1 w-[150px] shrink-0"
+        class="w-[136px] shrink-0"
         :options="[
           { value: 'week', label: t('site.week') },
           { value: 'month', label: t('site.month') },

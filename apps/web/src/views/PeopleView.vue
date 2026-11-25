@@ -102,7 +102,7 @@ function onSaved(w: Worker) {
       >
         <Avatar :name="w.name" :role="w.roleTag" :size="44" />
         <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span class="truncate text-[19px] font-bold">{{ w.name }}</span>
             <Tag :role="w.roleTag" />
           </div>
@@ -118,7 +118,7 @@ function onSaved(w: Worker) {
           <template v-else>
             <p class="text-[13px] text-muted">{{ t('people.remains') }}</p>
             <p
-              class="text-[20px] font-extrabold tabular-nums"
+              class="text-[19px] font-extrabold tabular-nums"
               :class="(info.get(w.id)?.remaining ?? 0) > 0 ? 'text-accent' : 'text-muted'"
             >
               {{ f.money(info.get(w.id)?.remaining ?? 0) }}

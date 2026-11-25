@@ -12,7 +12,6 @@
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-feature-settings: 'tnum' 1;
     overscroll-behavior-y: none;
   }
 
