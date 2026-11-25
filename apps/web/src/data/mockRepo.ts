@@ -1,0 +1,217 @@
+import { settleSite, type Attendance, type ShareLink } from '@usta/core';
+import { newToken } from '@/lib/id';
+import { telegram } from '@/lib/telegram';
+import type { AuthProvider, Repo, Session, SharedView, TeamData } from './repo';
+import { buildSeed } from './seed';
+
+const DATA_KEY = 'usta-daftar:mock:v1';
+const SESSION_KEY = 'usta-daftar:mock:session';
+
+function read<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: unknown): void {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+function sameAtt(a: Attendance, objectId: string, workerId: string, date: string): boolean {
+  return a.objectId === objectId && a.workerId === workerId && a.date === date;
+}
+
+/** Mock: hammasi localStorage’da. Boshlang‘ich namuna ma'lumot bilan. */
+export function createMockRepo(): Repo {
+  let cache: TeamData | null = null;
+
+  function db(): TeamData {
+    if (cache) return cache;
+    cache = read<TeamData>(DATA_KEY);
+    if (!cache) {
+      cache = buildSeed();
+      write(DATA_KEY, cache);
+    }
+    return cache;
+  }
+
+  function commit(mut: (d: TeamData) => void): Promise<void> {
+    const d = db();
+    mut(d);
+    write(DATA_KEY, d);
+    return Promise.resolve();
+  }
+
+  function upsert<T>(list: T[], item: T, match: (x: T) => boolean): void {
+    const i = list.findIndex(match);
+    if (i >= 0) list[i] = item;
+    else list.push(item);
+  }
+
+  function makeSession(provider: AuthProvider, googleLinked = false): Session {
+    const u = telegram.user;
+    return {
+      userId: 'user-1',
+      teamId: db().team.id,
+      name: u?.first_name ?? 'Brigadir',
+      provider,
+      telegram: { username: u?.username, phone: '+998 90 *** ** 12' },
+      googleLinked: googleLinked || provider === 'google',
+    };
+  }
+
+  return {
+    async getSession() {
+      const s = read<Session>(SESSION_KEY);
+      if (s) return s;
+      // Telegram ichida — avtomatik kirish
+      if (telegram.isInside) {
+        const ns = makeSession('telegram');
+        write(SESSION_KEY, ns);
+        return ns;
+      }
+      return null;
+    },
+
+    async signIn(provider) {
+      const s = makeSession(provider);
+      write(SESSION_KEY, s);
+      return s;
+    },
+
+    async signOut() {
+      localStorage.removeItem(SESSION_KEY);
+    },
+
+    async linkGoogle() {
+      const cur = read<Session>(SESSION_KEY) ?? makeSession('telegram');
+      const s = { ...cur, googleLinked: true };
+      write(SESSION_KEY, s);
+      return s;
+    },
+
+    async loadTeamData() {
+      return structuredClone(db());
+    },
+
+    saveTeam(team) {
+      return commit((d) => {
+        d.team = team;
+      });
+    },
+
+    saveWorker(worker) {
+      return commit((d) => upsert(d.workers, worker, (x) => x.id === worker.id));
+    },
+
+    saveSite(site) {
+      return commit((d) => upsert(d.sites, site, (x) => x.id === site.id));
+    },
+
+    saveObjectWorker(ow) {
+      return commit((d) =>
+        upsert(
+          d.objectWorkers,
+          ow,
+          (x) => x.objectId === ow.objectId && x.workerId === ow.workerId,
+        ),
+      );
+    },
+
+    deleteObjectWorker(objectId, workerId) {
+      return commit((d) => {
+        d.objectWorkers = d.objectWorkers.filter(
+          (x) => !(x.objectId === objectId && x.workerId === workerId),
+        );
+      });
+    },
+
+    saveAttendance(a) {
+      return commit((d) =>
+        upsert(d.attendance, a, (x) => sameAtt(x, a.objectId, a.workerId, a.date)),
+      );
+    },
+
+    deleteAttendance(objectId, workerId, date) {
+      return commit((d) => {
+        d.attendance = d.attendance.filter((x) => !sameAtt(x, objectId, workerId, date));
+      });
+    },
+
+    savePayment(p) {
+      return commit((d) => upsert(d.payments, p, (x) => x.id === p.id));
+    },
+
+    deletePayment(id) {
+      return commit((d) => {
+        d.payments = d.payments.filter((x) => x.id !== id);
+      });
+    },
+
+    async createShareLink(workerId) {
+      const existing = db().links.find((l) => l.workerId === workerId && !l.revoked);
+      if (existing) return existing;
+      const link: ShareLink = {
+        token: newToken(),
+        workerId,
+        revoked: false,
+        createdAt: new Date().toISOString(),
+      };
+      await commit((d) => d.links.push(link));
+      return link;
+    },
+
+    revokeShareLinks(workerId) {
+      return commit((d) => {
+        for (const l of d.links) if (l.workerId === workerId) l.revoked = true;
+      });
+    },
+
+    async getSharedView(token): Promise<SharedView | null> {
+      const d = db();
+      const link = d.links.find((l) => l.token === token && !l.revoked);
+      if (!link) return null;
+      const worker = d.workers.find((w) => w.id === link.workerId);
+      if (!worker) return null;
+      const siteIds = new Set(
+        d.objectWorkers.filter((o) => o.workerId === worker.id).map((o) => o.objectId),
+      );
+      const sites = d.sites
+        .filter((s) => siteIds.has(s.id))
+        .sort((a, b) => (a.startDate < b.startDate ? 1 : -1))
+        .flatMap((site) => {
+          const s = settleSite(site, d.objectWorkers, d.attendance, d.payments);
+          const row = s.rows.find((r) => r.workerId === worker.id);
+          if (!row) return [];
+          return [
+            {
+              id: site.id,
+              name: site.name,
+              startDate: site.startDate,
+              endDate: site.endDate,
+              status: site.status,
+              row,
+              attendance: d.attendance.filter(
+                (a) => a.objectId === site.id && a.workerId === worker.id,
+              ),
+              payments: d.payments.filter(
+                (p) => p.objectId === site.id && p.workerId === worker.id && p.direction === 'out',
+              ),
+            },
+          ];
+        });
+      return structuredClone({
+        worker: { id: worker.id, name: worker.name, roleTag: worker.roleTag },
+        sites,
+      });
+    },
+  };
+}
+
+/** Faqat dev: namuna ma'lumotni qayta tiklash */
+export function resetMockData(): void {
+  localStorage.removeItem(DATA_KEY);
+}

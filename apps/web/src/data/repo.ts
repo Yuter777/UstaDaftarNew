@@ -1,0 +1,81 @@
+import type {
+  Attendance,
+  ObjectWorker,
+  Payment,
+  RoleTag,
+  SettleRow,
+  ShareLink,
+  Site,
+  Team,
+  Worker,
+} from '@usta/core';
+
+export type AuthProvider = 'telegram' | 'google';
+
+export interface Session {
+  userId: string;
+  teamId: string;
+  name: string;
+  provider: AuthProvider;
+  telegram?: { username?: string; phone?: string };
+  googleLinked: boolean;
+}
+
+export interface TeamData {
+  team: Team;
+  workers: Worker[];
+  sites: Site[];
+  objectWorkers: ObjectWorker[];
+  attendance: Attendance[];
+  payments: Payment[];
+  links: ShareLink[];
+}
+
+/** Ulashilgan link (faqat ko‘rish) — faqat shu odamga tegishli maydonlar */
+export interface SharedSite {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate?: string;
+  status: Site['status'];
+  row: SettleRow;
+  attendance: Attendance[];
+  payments: Payment[];
+}
+
+export interface SharedView {
+  worker: { id: string; name: string; roleTag: RoleTag };
+  sites: SharedSite[];
+}
+
+/**
+ * Ma'lumot qatlami interfeysi. Komponentlar unga to‘g‘ridan-to‘g‘ri murojaat qilmaydi —
+ * faqat Pinia store orqali.
+ */
+export interface Repo {
+  // --- kirish ---
+  getSession(): Promise<Session | null>;
+  signIn(provider: AuthProvider): Promise<Session>;
+  signOut(): Promise<void>;
+  linkGoogle(): Promise<Session>;
+
+  // --- o‘qish ---
+  loadTeamData(): Promise<TeamData>;
+
+  // --- yozish (upsert) ---
+  saveTeam(team: Team): Promise<void>;
+  saveWorker(worker: Worker): Promise<void>;
+  saveSite(site: Site): Promise<void>;
+  saveObjectWorker(ow: ObjectWorker): Promise<void>;
+  deleteObjectWorker(objectId: string, workerId: string): Promise<void>;
+  saveAttendance(a: Attendance): Promise<void>;
+  deleteAttendance(objectId: string, workerId: string, date: string): Promise<void>;
+  savePayment(p: Payment): Promise<void>;
+  deletePayment(id: string): Promise<void>;
+
+  // --- ulashish ---
+  createShareLink(workerId: string): Promise<ShareLink>;
+  revokeShareLinks(workerId: string): Promise<void>;
+  /** Ommaviy: login shart emas */
+  getSharedView(token: string): Promise<SharedView | null>;
+}
