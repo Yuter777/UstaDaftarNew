@@ -420,7 +420,7 @@ export const useDataStore = defineStore('data', () => {
   }
 
   function reopenSite(id: string): Promise<boolean> {
-    return updateSite(id, { status: 'active', finishedAt: undefined });
+    return updateSite(id, { status: 'active', finishedAt: undefined, endDate: undefined });
   }
 
   async function shareToken(workerId: string): Promise<string | null> {

@@ -120,6 +120,13 @@ export function settleSite(
 ): Settlement {
   const ows = objectWorkers.filter((o) => o.objectId === site.id);
   const finished = opts.asFinished === true || site.status === 'finished';
+  // Obyekt muddatidan tashqaridagi davomat hisobga kirmaydi
+  attendance = attendance.filter(
+    (a) =>
+      a.objectId === site.id &&
+      a.date >= site.startDate &&
+      (!site.endDate || a.date <= site.endDate),
+  );
   const totalUzs = siteTotalUzs(site);
   const warnings: SettleWarning[] = [];
 

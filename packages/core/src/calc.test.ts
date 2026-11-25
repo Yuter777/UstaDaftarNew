@@ -258,6 +258,12 @@ describe('qoidalar', () => {
     expect(r.warnings).toContain('noTotal');
   });
 
+  it('tugash sanasidan keyingi davomat hisobga kirmaydi', () => {
+    const r = settleSite({ ...site, endDate: '2026-01-10' }, ows, attendance, payments);
+    // Temur 02.01–10.01: 9 kun (kech qolish 11.01 da — kirmaydi)
+    expect(row(r, 'temur').earned).toBe(9 * 150_000);
+  });
+
   it('ortiqcha berilgan — manfiy qoladi', () => {
     const r = settleSite(site, ows, attendance, [...payments, out('bekzod', uzs(50_000))]);
     expect(row(r, 'bekzod').remaining).toBe(-50_000);
