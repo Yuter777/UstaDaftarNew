@@ -30,10 +30,10 @@ const items = [
 
 <template>
   <nav
-    class="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface"
+    class="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface lg:hidden"
     :aria-label="t('nav.label')"
   >
-    <div class="mx-auto grid max-w-[480px] grid-cols-3">
+    <div class="mx-auto grid max-w-[480px] grid-cols-3 sm:max-w-[600px]">
       <RouterLink
         v-for="it in items"
         :key="it.to"

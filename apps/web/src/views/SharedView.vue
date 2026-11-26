@@ -63,7 +63,7 @@ function cellClass(d: string) {
 </script>
 
 <template>
-  <main class="page pb-10">
+  <main class="page page-narrow pb-10">
     <header class="flex items-center justify-between pt-5 pb-4">
       <span class="text-[18px] font-extrabold tracking-wide text-accent">
         {{ t('shared.brand') }}

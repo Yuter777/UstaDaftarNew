@@ -100,13 +100,13 @@ function cardClick() {
 </script>
 
 <template>
-  <div v-if="s" class="flex flex-col gap-3">
+  <div v-if="s" class="grid grid-cols-1 gap-3 lg:grid-cols-2">
     <!-- Mijoz kartasi -->
     <div
       v-if="s.totalUzs !== null"
       role="button"
       tabindex="0"
-      class="relative rounded-[20px] bg-dark-card p-4 pb-5 text-white select-none"
+      class="relative rounded-[20px] bg-dark-card p-4 pb-5 text-white select-none lg:col-span-2 lg:p-6"
       @pointerdown="pressStart"
       @pointerup="pressEnd"
       @pointerleave="pressEnd"
@@ -153,7 +153,10 @@ function cardClick() {
         <div class="h-full rounded-full bg-highlight" :style="{ width: `${progress}%` }" />
       </div>
     </div>
-    <div v-else class="flex items-center justify-between gap-3 rounded-[20px] bg-dark-card p-4">
+    <div
+      v-else
+      class="flex items-center justify-between gap-3 rounded-[20px] bg-dark-card p-4 lg:col-span-2"
+    >
       <span class="text-[17px] font-semibold text-white/85">{{ t('money.noTotal') }}</span>
       <button
         type="button"
@@ -220,7 +223,9 @@ function cardClick() {
 
     <!-- Foizchilar -->
     <template v-if="percentRows.length">
-      <h3 class="mt-2 text-[17px] font-bold text-muted">{{ t('money.percentTitle') }}</h3>
+      <h3 class="mt-2 text-[17px] font-bold text-muted lg:col-span-2">
+        {{ t('money.percentTitle') }}
+      </h3>
       <div
         v-for="r in percentRows"
         :key="r.workerId"

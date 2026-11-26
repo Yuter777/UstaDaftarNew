@@ -36,7 +36,9 @@ function tap(m: ObjectWorker, date: string) {
 </script>
 
 <template>
-  <div class="grid grid-cols-[88px_repeat(7,minmax(0,1fr))] gap-x-1 gap-y-2.5">
+  <div
+    class="grid grid-cols-[88px_repeat(7,minmax(0,1fr))] gap-x-1 gap-y-2.5 sm:grid-cols-[140px_repeat(7,minmax(0,1fr))] sm:gap-x-2 lg:grid-cols-[180px_repeat(7,minmax(0,1fr))]"
+  >
     <div />
     <div
       v-for="d in dates"

@@ -17,7 +17,7 @@ defineEmits<{ tap: [] }>();
 <template>
   <button
     type="button"
-    class="relative flex h-[44px] w-full min-w-0 items-center justify-center rounded-[10px] transition-transform select-none active:scale-[0.92] disabled:active:scale-100"
+    class="relative flex h-[44px] w-full sm:h-[52px] min-w-0 items-center justify-center rounded-[10px] transition-transform select-none active:scale-[0.92] disabled:active:scale-100"
     :class="[
       status === 'full' && 'bg-ok text-white',
       status === 'half' && 'border-2 border-half-border bg-half-bg text-half-text',

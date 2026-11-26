@@ -104,7 +104,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="page pb-[110px]">
+  <main class="page page-narrow pb-[110px]">
     <TopBar :title="t('newSite.title')" back="/" />
 
     <form class="flex flex-col gap-5" @submit.prevent="submit">
@@ -221,8 +221,10 @@ async function submit() {
         </div>
       </section>
 
-      <div class="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pt-3">
-        <div class="mx-auto max-w-[480px] px-4">
+      <div
+        class="safe-bottom fixed-x fixed bottom-0 z-20 border-t border-line bg-bg/95 pt-3 backdrop-blur"
+      >
+        <div class="bar page-narrow">
           <BigButton type="submit" :disabled="saving">{{ t('newSite.open') }}</BigButton>
         </div>
       </div>

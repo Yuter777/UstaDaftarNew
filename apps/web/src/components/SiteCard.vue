@@ -32,7 +32,7 @@ const debt = computed(() => {
 <template>
   <RouterLink
     :to="`/obyekt/${site.id}`"
-    class="card block p-4 transition-transform active:scale-[0.99]"
+    class="card flex flex-col p-4 transition-[transform,box-shadow] hover:shadow-[0_4px_16px_rgba(28,26,23,0.08)] active:scale-[0.99]"
   >
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
@@ -65,7 +65,7 @@ const debt = computed(() => {
       {{ t('objects.clientDebt', { v: f.compact(debt) }) }}
     </p>
 
-    <div class="mt-4 flex items-center gap-3">
+    <div class="mt-auto flex items-center gap-3 pt-4">
       <div class="flex min-w-0 flex-1 -space-x-2">
         <Avatar
           v-for="m in shown"

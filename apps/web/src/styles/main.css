@@ -3,6 +3,7 @@
 
 @layer base {
   html {
+    --side-w: 0px;
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
@@ -13,6 +14,12 @@
     color: var(--text);
     font-family: var(--font-sans);
     overscroll-behavior-y: none;
+  }
+
+  @media (min-width: 1024px) {
+    html.has-shell {
+      --side-w: 264px;
+    }
   }
 
   button {
@@ -69,12 +76,59 @@
     color: var(--muted);
   }
 
-  .page {
+  /*
+   * Sahifa kengligi:
+   *   telefon (<640)   — 480px ustun (asl mobil dizayn)
+   *   planshet (≥640)  — kengroq ustun
+   *   desktop (≥1024)  — chap sidebar + keng kontent
+   * .page-mid    — obyekt sahifasi (jadval) uchun o‘rtacha kenglik
+   * .page-narrow — forma va profil sahifalari uchun
+   * .bar         — pastki qotirilgan panel ichi, .page bilan bir xil kenglik
+   */
+  .page,
+  .bar {
     margin: 0 auto;
     width: 100%;
     max-width: 480px;
+    padding-inline: 16px;
+  }
+
+  .page {
     min-height: 100dvh;
-    padding: 0 16px;
+  }
+
+  @media (min-width: 640px) {
+    .page,
+    .bar {
+      max-width: 760px;
+      padding-inline: 24px;
+    }
+    .page-narrow {
+      max-width: 620px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .page,
+    .bar {
+      max-width: 1180px;
+      padding-inline: 40px;
+    }
+    .page {
+      padding-top: 12px;
+    }
+    .page-mid {
+      max-width: 960px;
+    }
+    .page-narrow {
+      max-width: 720px;
+    }
+  }
+
+  /* Sidebar ko‘rinsa, qotirilgan elementlar shu chegaradan boshlanadi */
+  .fixed-x {
+    left: var(--side-w);
+    right: 0;
   }
 
   .safe-bottom {

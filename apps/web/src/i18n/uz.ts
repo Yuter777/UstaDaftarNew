@@ -64,6 +64,10 @@ export default {
     },
   },
   objects: {
+    statActive: 'Faol obyektlar',
+    statUnmarked: 'Bugun belgilanmagan',
+    statDebt: 'Mijozlar qarzi',
+    statPeople: 'Odamlar',
     title: 'Obyektlar',
     active: 'Faol · {n}',
     finished: 'Tugagan · {n}',
@@ -274,6 +278,7 @@ export default {
     download: 'Yuklab olish',
     logout: 'Chiqish',
     teamName: 'Brigada nomi',
+    teamNameEmpty: 'Nomsiz brigada',
   },
   lang: {
     uz: 'O‘zbekcha',

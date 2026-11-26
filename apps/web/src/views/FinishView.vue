@@ -136,7 +136,7 @@ async function reopen() {
 </script>
 
 <template>
-  <main class="page pb-[140px]">
+  <main class="page page-narrow pb-[140px]">
     <template v-if="data.status === 'ready' && site && preview">
       <TopBar
         :title="finished ? t('finish.finishedTitle') : t('finish.title')"
@@ -279,8 +279,10 @@ async function reopen() {
         </p>
       </div>
 
-      <div class="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pt-3">
-        <div class="mx-auto max-w-[480px] px-4">
+      <div
+        class="safe-bottom fixed-x fixed bottom-0 z-20 border-t border-line bg-bg/95 pt-3 backdrop-blur"
+      >
+        <div class="bar page-narrow">
           <BigButton v-if="!finished" :disabled="saving" @click="confirm">
             {{ t('finish.confirm') }}
           </BigButton>

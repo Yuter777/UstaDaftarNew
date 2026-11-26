@@ -40,13 +40,13 @@ async function signIn(p: AuthProvider) {
 </script>
 
 <template>
-  <main class="page flex flex-col justify-center pb-10">
-    <div class="flex flex-col items-center text-center">
+  <main class="page page-narrow flex flex-col justify-center pb-10">
+    <div class="flex flex-col items-center text-center sm:mx-auto sm:w-full sm:max-w-[440px]">
       <img src="/favicon.svg" alt="" width="84" height="84" class="rounded-[22px]" />
       <h1 class="mt-5 text-[34px] font-extrabold tracking-tight">{{ t('app.name') }}</h1>
       <p class="mt-1 text-[17px] text-muted">{{ t('login.tagline') }}</p>
     </div>
-    <div class="mt-10 flex flex-col gap-3">
+    <div class="mt-10 flex flex-col gap-3 sm:mx-auto sm:w-full sm:max-w-[440px]">
       <BigButton :disabled="busy" @click="signIn('telegram')">
         <Send :size="22" :stroke-width="2.25" />{{ t('login.telegram') }}
       </BigButton>

@@ -48,7 +48,7 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
 </script>
 
 <template>
-  <main class="page pb-[110px]">
+  <main class="page page-mid pb-[110px]">
     <template v-if="data.status === 'ready' && site">
       <TopBar
         :title="site.name"
@@ -83,8 +83,10 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
       <AttendanceTab v-if="tab === 'att'" :site="site" />
       <MoneyTab v-else ref="moneyTab" :site="site" />
 
-      <div class="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-bg pt-3">
-        <div class="mx-auto flex max-w-[480px] gap-3 px-4">
+      <div
+        class="safe-bottom fixed-x fixed bottom-0 z-20 border-t border-line bg-bg/95 pt-3 backdrop-blur"
+      >
+        <div class="bar page-mid flex gap-3">
           <template v-if="tab === 'att'">
             <BigButton variant="dark" @click="router.push(`/obyekt/${site.id}/tugatish`)">
               <Flag :size="22" :stroke-width="2.25" />{{ t('site.finish') }}

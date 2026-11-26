@@ -32,8 +32,21 @@ const tabs = computed(() => [
 
 const list = computed(() => (tab.value === 'active' ? data.activeSites : data.finishedSites));
 
+/** Desktop statistikasi — faqat haqiqiy ma'lumotdan hisoblanadi */
+const stats = computed(() => {
+  const active = data.activeSites;
+  let unmarked = 0;
+  let debt = 0;
+  for (const s of active) {
+    if (!data.todayStatus(s.id).marked) unmarked++;
+    const d = data.settlement(s.id)?.clientDebt ?? 0;
+    if (d > 0) debt += d;
+  }
+  return { active: active.length, unmarked, debt, people: data.workers.length };
+});
+
 const initials = computed(() => {
-  const words = (data.team?.name ?? 'U D').split(/\s+/).filter(Boolean);
+  const words = (data.team?.name || 'Usta Daftar').split(/\s+/).filter(Boolean);
   return words
     .slice(0, 2)
     .map((w) => w.charAt(0).toUpperCase())
@@ -42,7 +55,7 @@ const initials = computed(() => {
 </script>
 
 <template>
-  <main class="page pb-[170px]">
+  <main class="page pb-[170px] lg:pb-12">
     <header class="flex items-start justify-between pt-6 pb-4">
       <div>
         <p class="text-[16px] font-medium text-muted">{{ f.longDate(data.today) }}</p>
@@ -52,22 +65,60 @@ const initials = computed(() => {
       </div>
       <RouterLink
         to="/profil"
-        class="flex size-12 items-center justify-center rounded-full bg-ink text-[17px] font-bold text-white"
+        class="flex size-12 items-center justify-center rounded-full bg-ink text-[17px] font-bold text-white lg:hidden"
         :aria-label="t('nav.profile')"
       >
         {{ initials }}
       </RouterLink>
     </header>
 
-    <Segmented v-model="tab" :options="tabs" />
+    <div v-if="data.status === 'ready'" class="mb-5 hidden grid-cols-4 gap-3 lg:grid">
+      <div class="card p-4">
+        <p class="text-[14px] font-semibold text-muted">{{ t('objects.statActive') }}</p>
+        <p class="mt-1 text-[28px] font-extrabold tabular-nums">{{ stats.active }}</p>
+      </div>
+      <div class="card p-4">
+        <p class="text-[14px] font-semibold text-muted">{{ t('objects.statUnmarked') }}</p>
+        <p
+          class="mt-1 text-[28px] font-extrabold tabular-nums"
+          :class="stats.unmarked > 0 ? 'text-half-text' : 'text-ok'"
+        >
+          {{ stats.unmarked }}
+        </p>
+      </div>
+      <div class="card p-4">
+        <p class="text-[14px] font-semibold text-muted">{{ t('objects.statDebt') }}</p>
+        <p
+          class="mt-1 truncate text-[28px] font-extrabold tabular-nums"
+          :class="stats.debt > 0 ? 'text-accent-text' : ''"
+        >
+          {{ f.compact(stats.debt) }}
+        </p>
+      </div>
+      <div class="card p-4">
+        <p class="text-[14px] font-semibold text-muted">{{ t('objects.statPeople') }}</p>
+        <p class="mt-1 text-[28px] font-extrabold tabular-nums">{{ stats.people }}</p>
+      </div>
+    </div>
 
-    <div class="mt-4 flex flex-col gap-3">
-      <Skeleton v-if="data.status === 'loading' || data.status === 'idle'" :h="150" />
-      <LoadError v-else-if="data.status === 'error'" @retry="data.load(true)" />
+    <Segmented v-model="tab" :options="tabs" class="sm:max-w-[420px]" />
+
+    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">
+      <Skeleton
+        v-if="data.status === 'loading' || data.status === 'idle'"
+        :h="150"
+        class="col-span-full"
+      />
+      <LoadError
+        v-else-if="data.status === 'error'"
+        class="col-span-full"
+        @retry="data.load(true)"
+      />
       <template v-else>
         <SiteCard v-for="s in list" :key="s.id" :site="s" />
         <EmptyState
           v-if="list.length === 0 && tab === 'active'"
+          class="col-span-full"
           :icon="Building2"
           :title="t('objects.emptyActive')"
           :text="t('objects.emptyActiveText')"
@@ -78,6 +129,7 @@ const initials = computed(() => {
         </EmptyState>
         <EmptyState
           v-if="list.length === 0 && tab === 'finished'"
+          class="col-span-full"
           :title="t('objects.emptyFinished')"
         />
       </template>
@@ -86,7 +138,7 @@ const initials = computed(() => {
     <RouterLink
       v-if="data.status === 'ready' && !(list.length === 0 && tab === 'active')"
       to="/obyekt/yangi"
-      class="fixed right-[max(16px,calc(50vw-224px))] bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 inline-flex h-[60px] items-center gap-2 rounded-full bg-ink pr-6 pl-5 text-[19px] font-bold text-white shadow-[0_8px_24px_rgba(28,26,23,0.28)] active:scale-[0.97]"
+      class="fixed right-[max(16px,calc(50vw-224px))] sm:right-[max(24px,calc(50vw-356px))] lg:hidden bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 inline-flex h-[60px] items-center gap-2 rounded-full bg-ink pr-6 pl-5 text-[19px] font-bold text-white shadow-[0_8px_24px_rgba(28,26,23,0.28)] active:scale-[0.97]"
     >
       <Plus :size="24" :stroke-width="2.5" />
       {{ t('objects.newSite') }}

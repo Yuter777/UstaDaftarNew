@@ -69,7 +69,7 @@ const btns: { st: DayStatus; cls: string }[] = [
         <button
           v-else
           type="button"
-          class="flex h-[54px] flex-col items-center justify-center rounded-[10px] leading-none"
+          class="flex h-[54px] flex-col sm:h-[68px] items-center justify-center rounded-[10px] leading-none"
           :class="[
             disabled(d) ? 'text-muted/50' : 'bg-surface',
             d === data.today ? 'ring-2 ring-accent' : '',

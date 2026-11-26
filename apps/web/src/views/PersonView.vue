@@ -86,7 +86,7 @@ async function remove(id: string) {
 </script>
 
 <template>
-  <main class="page pb-10">
+  <main class="page page-narrow pb-10">
     <template v-if="data.status === 'ready' && worker">
       <TopBar :title="worker.name" back="/odamlar" />
 

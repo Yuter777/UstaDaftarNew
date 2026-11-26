@@ -1,10 +1,11 @@
 import { settleSite, type Attendance, type ShareLink } from '@usta/core';
-import { newToken } from '@/lib/id';
+import { newId, newToken } from '@/lib/id';
 import { telegram } from '@/lib/telegram';
 import type { AuthProvider, Repo, Session, SharedView, TeamData } from './repo';
-import { buildSeed } from './seed';
 
-const DATA_KEY = 'usta-daftar:mock:v1';
+const DATA_KEY = 'usta-daftar:mock:v2';
+/** Eski namuna ma'lumotli kalit — endi ishlatilmaydi */
+const LEGACY_KEYS = ['usta-daftar:mock:v1'];
 const SESSION_KEY = 'usta-daftar:mock:session';
 
 function read<T>(key: string): T | null {
@@ -24,7 +25,19 @@ function sameAtt(a: Attendance, objectId: string, workerId: string, date: string
   return a.objectId === objectId && a.workerId === workerId && a.date === date;
 }
 
-/** Mock: hammasi localStorage’da. Boshlang‘ich namuna ma'lumot bilan. */
+function emptyTeamData(): TeamData {
+  return {
+    team: { id: `team-${newId()}`, name: '' },
+    workers: [],
+    sites: [],
+    objectWorkers: [],
+    attendance: [],
+    payments: [],
+    links: [],
+  };
+}
+
+/** Mock: hammasi localStorage’da. Bo‘sh holatdan boshlanadi (namuna ma'lumot yo‘q). */
 export function createMockRepo(): Repo {
   let cache: TeamData | null = null;
 
@@ -32,7 +45,8 @@ export function createMockRepo(): Repo {
     if (cache) return cache;
     cache = read<TeamData>(DATA_KEY);
     if (!cache) {
-      cache = buildSeed();
+      for (const k of LEGACY_KEYS) localStorage.removeItem(k);
+      cache = emptyTeamData();
       write(DATA_KEY, cache);
     }
     return cache;
@@ -54,11 +68,11 @@ export function createMockRepo(): Repo {
   function makeSession(provider: AuthProvider, googleLinked = false): Session {
     const u = telegram.user;
     return {
-      userId: 'user-1',
+      userId: u?.id ? `tg-${u.id}` : `user-${newId()}`,
       teamId: db().team.id,
-      name: u?.first_name ?? 'Brigadir',
+      name: [u?.first_name, u?.last_name].filter(Boolean).join(' '),
       provider,
-      telegram: { username: u?.username, phone: '+998 90 *** ** 12' },
+      telegram: u ? { username: u.username } : undefined,
       googleLinked: googleLinked || provider === 'google',
     };
   }
@@ -209,9 +223,4 @@ export function createMockRepo(): Repo {
       });
     },
   };
-}
-
-/** Faqat dev: namuna ma'lumotni qayta tiklash */
-export function resetMockData(): void {
-  localStorage.removeItem(DATA_KEY);
 }

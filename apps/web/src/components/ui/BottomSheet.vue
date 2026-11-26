@@ -44,9 +44,9 @@ onBeforeUnmount(() => {
         role="dialog"
         aria-modal="true"
         :aria-label="title"
-        class="safe-bottom fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[26px] bg-surface px-5 pt-3"
+        class="sheet-panel safe-bottom fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[26px] bg-surface px-5 pt-3 sm:top-1/2 sm:bottom-auto sm:max-h-[86dvh] sm:w-[calc(100%-48px)] sm:max-w-[540px] sm:-translate-y-1/2 sm:rounded-[26px] sm:px-6 sm:pt-6 sm:pb-6 sm:shadow-[0_24px_64px_rgba(28,26,23,0.25)]"
       >
-        <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong" />
+        <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong sm:hidden" />
         <div v-if="title || $slots.header" class="mb-4 flex items-center gap-3">
           <slot name="header">
             <h2 class="flex-1 text-[22px] leading-tight font-extrabold">{{ title }}</h2>
@@ -83,5 +83,19 @@ onBeforeUnmount(() => {
 .sheet-enter-from,
 .sheet-leave-to {
   transform: translateY(100%);
+}
+/* Planshet/desktop: pastdan chiquvchi panel o‘rniga markazdagi oyna */
+@media (min-width: 640px) {
+  .sheet-enter-active,
+  .sheet-leave-active {
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .sheet-enter-from,
+  .sheet-leave-to {
+    transform: scale(0.96);
+    opacity: 0;
+  }
 }
 </style>

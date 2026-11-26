@@ -6,7 +6,7 @@ const ui = useUiStore();
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-0 top-3 z-[60] mx-auto flex max-w-[480px] flex-col items-center gap-2 px-4"
+    class="pointer-events-none fixed-x fixed top-3 z-[60] mx-auto flex max-w-[480px] flex-col items-center gap-2 px-4"
     aria-live="polite"
   >
     <TransitionGroup name="toast">

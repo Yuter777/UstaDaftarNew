@@ -17,7 +17,7 @@ onMounted(() => data.load());
 </script>
 
 <template>
-  <main class="page pb-8">
+  <main class="page page-narrow pb-8">
     <TopBar :title="t('archive.title')" back="/profil" />
     <Skeleton v-if="data.status !== 'ready'" :h="80" />
     <div v-else-if="data.archivedSites.length" class="flex flex-col gap-2">

@@ -65,6 +65,10 @@ export default {
     },
   },
   objects: {
+    statActive: 'Активные объекты',
+    statUnmarked: 'Не отмечено сегодня',
+    statDebt: 'Долг клиентов',
+    statPeople: 'Люди',
     title: 'Объекты',
     active: 'Активные · {n}',
     finished: 'Завершённые · {n}',
@@ -275,6 +279,7 @@ export default {
     download: 'Скачать',
     logout: 'Выйти',
     teamName: 'Название бригады',
+    teamNameEmpty: 'Бригада без названия',
   },
   lang: {
     uz: 'O‘zbekcha',

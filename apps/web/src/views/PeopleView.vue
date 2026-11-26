@@ -65,7 +65,7 @@ function onSaved(w: Worker) {
 </script>
 
 <template>
-  <main class="page pb-[96px]">
+  <main class="page pb-[96px] lg:pb-12">
     <header class="flex items-center justify-between pt-6 pb-4">
       <h1 class="text-[34px] leading-tight font-extrabold tracking-tight">
         {{ t('people.title') }}
@@ -93,12 +93,15 @@ function onSaved(w: Worker) {
 
     <Skeleton v-if="data.status === 'loading' || data.status === 'idle'" :h="72" :rows="5" />
     <LoadError v-else-if="data.status === 'error'" @retry="data.load(true)" />
-    <div v-else-if="list.length" class="flex flex-col gap-2">
+    <div
+      v-else-if="list.length"
+      class="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3 2xl:grid-cols-3"
+    >
       <RouterLink
         v-for="w in list"
         :key="w.id"
         :to="`/odamlar/${w.id}`"
-        class="card flex min-h-[72px] items-center gap-3 py-2.5 pr-1.5 pl-3 active:scale-[0.99]"
+        class="card flex min-h-[72px] items-center gap-3 py-2.5 pr-1.5 pl-3 transition-shadow hover:shadow-[0_4px_16px_rgba(28,26,23,0.08)] active:scale-[0.99]"
       >
         <Avatar :name="w.name" :role="w.roleTag" :size="44" />
         <div class="min-w-0 flex-1">

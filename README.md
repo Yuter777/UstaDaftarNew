@@ -30,6 +30,7 @@ Ma’lumot manbasi: `apps/web/.env.local` da `VITE_DATA_SOURCE=mock|supabase` (n
 
 - Ma’lumotlar brauzer `localStorage`’ida saqlanadi (`usta-daftar:mock:v1`). Namuna ma’lumot bugungi sanaga nisbatan yaratiladi.
 - Namunani qayta tiklash: brauzer konsolida `localStorage.clear()` va sahifani yangilash.
-- Telegramdan tashqarida `/kirish` ochiladi — istalgan tugma namuna foydalanuvchi bilan kiradi.
-- Ulashilgan link namunasi: `/h/demo-temur` (mock’da faqat shu brauzerda ishlaydi).
+- Telegramdan tashqarida `/kirish` ochiladi — mock rejimida istalgan tugma bilan kiriladi.
+- Mock rejimi bo‘sh holatdan boshlanadi (namuna ma’lumot yo‘q) — hamma narsa shu brauzerning localStorage’ida saqlanadi.
+- Ekranlar: telefon (<640px), planshet (≥640px, 2 ustun), desktop (≥1024px, chap menyu + 2–3 ustun).
 - USD kursi mock’da qat’iy `11 980`.

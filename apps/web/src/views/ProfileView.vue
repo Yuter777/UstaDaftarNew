@@ -26,7 +26,7 @@ const excel = useExcel();
 onMounted(() => data.load());
 
 const initials = computed(() =>
-  (data.team?.name ?? 'U D')
+  (data.team?.name || 'Usta Daftar')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -91,7 +91,7 @@ async function logout() {
 </script>
 
 <template>
-  <main class="page pb-[96px]">
+  <main class="page page-narrow pb-[96px] lg:pb-12">
     <h1 class="pt-6 pb-4 text-[34px] leading-tight font-extrabold tracking-tight">
       {{ t('profile.title') }}
     </h1>
@@ -107,7 +107,9 @@ async function logout() {
         {{ initials }}
       </span>
       <span class="min-w-0">
-        <span class="block truncate text-[22px] font-extrabold">{{ data.team?.name }}</span>
+        <span class="block truncate text-[22px] font-extrabold">{{
+          data.team?.name || t('profile.teamNameEmpty')
+        }}</span>
         <span class="text-[16px] text-white/75">
           {{
             t('profile.summary', { people: data.workers.length, sites: data.activeSites.length })
