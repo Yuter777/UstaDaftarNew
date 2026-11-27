@@ -57,6 +57,11 @@ async function signIn(p: AuthProvider) {
       <BigButton variant="secondary" :disabled="busy" @click="signIn('google')">
         <span class="text-[20px] font-extrabold">G</span>{{ t('login.google') }}
       </BigButton>
+      <a
+        href="/maxfiylik.html"
+        class="mx-auto mt-2 inline-flex min-h-[44px] items-center px-3 text-[15px] text-muted underline underline-offset-4"
+        >{{ t('login.privacy') }}</a
+      >
     </div>
   </main>
 </template>

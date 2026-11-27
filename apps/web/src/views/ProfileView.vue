@@ -10,6 +10,7 @@ import { telegram } from '@/lib/telegram';
 import { useAuthStore } from '@/stores/auth';
 import { useDataStore } from '@/stores/data';
 import { useSettingsStore } from '@/stores/settings';
+import { useUiStore } from '@/stores/ui';
 import BottomSheet from '@/components/ui/BottomSheet.vue';
 import BigButton from '@/components/ui/BigButton.vue';
 import Chip from '@/components/ui/Chip.vue';
@@ -20,6 +21,7 @@ const f = useFmt();
 const data = useDataStore();
 const auth = useAuthStore();
 const settings = useSettingsStore();
+const ui = useUiStore();
 const router = useRouter();
 const excel = useExcel();
 
@@ -41,8 +43,17 @@ const tgLine = computed(() => {
 });
 const tgConnected = computed(() => auth.session?.provider === 'telegram' || telegram.isInside);
 
+const linking = ref(false);
 async function linkGoogle() {
-  await auth.linkGoogle();
+  if (linking.value) return;
+  linking.value = true;
+  try {
+    await auth.linkGoogle();
+  } catch {
+    ui.toast(t('errors.offline'), 'error');
+  } finally {
+    linking.value = false;
+  }
 }
 
 // --- brigada nomi ---
@@ -150,7 +161,8 @@ async function logout() {
         <button
           v-else
           type="button"
-          class="h-[44px] rounded-[12px] bg-accent px-4 text-[16px] font-bold text-white"
+          class="h-[44px] rounded-[12px] bg-accent px-4 text-[16px] font-bold text-white disabled:opacity-60"
+          :disabled="linking"
           @click="linkGoogle"
         >
           {{ t('profile.link') }}

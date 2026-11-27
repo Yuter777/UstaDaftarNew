@@ -294,6 +294,7 @@ export default {
     tagline: 'Ustalar uchun davomat va hisob daftari',
     telegram: 'Telegram orqali kirish',
     google: 'Google orqali kirish',
+    privacy: 'Maxfiylik siyosati',
   },
   excel: {
     attendance: 'Davomat',

@@ -295,6 +295,7 @@ export default {
     tagline: 'Табель и расчёты для мастеров',
     telegram: 'Войти через Telegram',
     google: 'Войти через Google',
+    privacy: 'Политика конфиденциальности',
   },
   excel: {
     attendance: 'Табель',
