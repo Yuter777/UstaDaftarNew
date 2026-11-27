@@ -267,8 +267,15 @@ export function createSupabaseRepo(): Repo {
 
     revokeShareLinks: (workerId) => put({ kind: 'revoke', workerId }),
 
-    async getSharedView(_token: string): Promise<SharedView | null> {
-      throw new Error('public-report hali ulanmagan');
+    async getSharedView(token: string): Promise<SharedView | null> {
+      // Ommaviy: login shart emas — `public-report` edge function (service role, faqat o‘qish)
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/public-report?token=${encodeURIComponent(token)}`;
+      const res = await fetch(url, {
+        headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY ?? '' },
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new DbError(res.status, '', 'public-report');
+      return (await res.json()) as SharedView;
     },
   };
 }
