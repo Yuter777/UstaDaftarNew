@@ -10,6 +10,7 @@
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "@usta/core": "workspace:*",
     "exceljs": "^4.4.0",
     "lucide-vue-next": "^1.0.0",

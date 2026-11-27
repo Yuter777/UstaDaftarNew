@@ -31,9 +31,16 @@ interface TgWebApp {
   };
 }
 
+interface TgLogin {
+  auth(
+    options: { bot_id: string; request_access?: 'write'; lang?: string },
+    callback: (data: Record<string, unknown> | false) => void,
+  ): void;
+}
+
 declare global {
   interface Window {
-    Telegram?: { WebApp?: TgWebApp };
+    Telegram?: { WebApp?: TgWebApp; Login?: TgLogin };
   }
 }
 
@@ -109,6 +116,18 @@ export const telegram = {
       backHandler = null;
       bb.hide();
     });
+  },
+
+  /** Tashqi brauzerda ochish (Telegram ichida) — Google OAuth webview’da ishlamaydi */
+  openExternal(url: string): boolean {
+    const w = wa();
+    if (!w?.openLink || !this.isInside) return false;
+    try {
+      w.openLink(url);
+      return true;
+    } catch {
+      return false;
+    }
   },
 
   openTelegramLink(url: string): boolean {

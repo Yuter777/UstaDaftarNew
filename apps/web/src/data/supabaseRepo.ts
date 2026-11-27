@@ -1,4 +1,5 @@
 import type { Repo } from './repo';
+import * as auth from './supabaseAuth';
 
 /**
  * Supabase amalga oshirish — keyingi promptda (02-backend-bot-prompt.md) to‘ldiriladi.
@@ -8,10 +9,10 @@ export function createSupabaseRepo(): Repo {
     throw new Error('supabaseRepo hali tayyor emas (02-backend-bot-prompt.md)');
   };
   return {
-    getSession: notReady,
-    signIn: notReady,
-    signOut: notReady,
-    linkGoogle: notReady,
+    getSession: auth.getSession,
+    signIn: auth.signIn,
+    signOut: auth.signOut,
+    linkGoogle: auth.linkGoogle,
     loadTeamData: notReady,
     saveTeam: notReady,
     saveWorker: notReady,

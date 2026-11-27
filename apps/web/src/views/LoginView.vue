@@ -3,7 +3,9 @@ import { onMounted, ref } from 'vue';
 import { Send } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import type { AuthProvider } from '@/data';
+import { dataSource, type AuthProvider } from '@/data';
+import { telegram } from '@/lib/telegram';
+import { AuthCancelledError, preloadTelegramWidget } from '@/lib/telegramLogin';
 import { useAuthStore } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
 import BigButton from '@/components/ui/BigButton.vue';
@@ -21,6 +23,8 @@ function next() {
 }
 
 onMounted(async () => {
+  // Oddiy brauzerda Telegram popup darhol ochilishi uchun skript oldindan yuklanadi
+  if (dataSource === 'supabase' && !telegram.isInside) preloadTelegramWidget().catch(() => {});
   await auth.init();
   if (auth.session) router.replace(next());
 });
@@ -31,8 +35,8 @@ async function signIn(p: AuthProvider) {
   try {
     await auth.signIn(p);
     router.replace(next());
-  } catch {
-    ui.toast(t('errors.offline'), 'error');
+  } catch (e) {
+    if (!(e instanceof AuthCancelledError)) ui.toast(t('errors.offline'), 'error');
   } finally {
     busy.value = false;
   }

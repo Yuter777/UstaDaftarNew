@@ -11,6 +11,9 @@ export const useAuthStore = defineStore('auth', () => {
     if (ready.value) return;
     try {
       session.value = await repo.getSession();
+    } catch {
+      // internet yo‘q yoki kirish xatosi — Kirish sahifasida qayta urinish mumkin
+      session.value = null;
     } finally {
       ready.value = true;
     }
