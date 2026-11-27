@@ -41,6 +41,7 @@ export default {
   fx: {
     manual: 'Qo‘lda kiritildi',
     cbuToday: 'Markaziy bank, bugun',
+    stale: 'Kurs eski — qo‘lda tekshiring',
     change: 'O‘zgartirish',
     rate: 'Kurs',
   },

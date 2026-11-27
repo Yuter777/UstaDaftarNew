@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import type { RateSource } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
+import { useFxStore } from '@/stores/fx';
 import NumberInput from './NumberInput.vue';
 
 const props = defineProps<{ usdAmount: number }>();
@@ -10,6 +11,7 @@ const rate = defineModel<number>('rate', { required: true });
 const source = defineModel<RateSource>('source', { required: true });
 const { t } = useI18n();
 const f = useFmt();
+const fx = useFxStore();
 
 const editing = ref(false);
 const draft = ref<number | null>(null);
@@ -33,6 +35,12 @@ function apply() {
     <div v-if="!editing" class="flex items-center gap-3">
       <div class="min-w-0 flex-1">
         <p class="text-[17px] font-bold">1 $ = {{ f.money(rate) }} {{ t('common.som') }}</p>
+        <p
+          v-if="source !== 'manual' && fx.stale"
+          class="text-[14px] font-semibold text-accent-text"
+        >
+          {{ t('fx.stale') }}
+        </p>
         <p class="text-[14px] text-muted">
           {{ source === 'manual' ? t('fx.manual') : t('fx.cbuToday') }}
           <template v-if="props.usdAmount > 0">
