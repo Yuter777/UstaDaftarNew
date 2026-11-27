@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-vue-next';
-import { addDays, addMonths, weekDates, type Site } from '@usta/core';
+import { addDays, addMonths, siteWeekDates, type Site } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
 import { telegram } from '@/lib/telegram';
@@ -20,10 +20,11 @@ const data = useDataStore();
 const mode = ref<'week' | 'month'>('week');
 const anchor = ref(data.today);
 const members = computed(() => data.membersOf(props.site.id));
+const week = computed(() => siteWeekDates(anchor.value, props.site.startDate));
 
 const title = computed(() => {
   if (mode.value === 'month') return f.monthYear(anchor.value);
-  const w = weekDates(anchor.value);
+  const w = week.value;
   return f.weekRange(w[0] ?? anchor.value, w[6] ?? anchor.value);
 });
 
@@ -33,11 +34,11 @@ function shift(dir: -1 | 1) {
 }
 
 const canNext = computed(() => {
-  if (mode.value === 'week') return (weekDates(anchor.value)[6] ?? '') < data.today;
+  if (mode.value === 'week') return (week.value[6] ?? '') < data.today;
   return anchor.value.slice(0, 7) < data.today.slice(0, 7);
 });
 const canPrev = computed(() => {
-  if (mode.value === 'week') return (weekDates(anchor.value)[0] ?? '') > props.site.startDate;
+  if (mode.value === 'week') return (week.value[0] ?? '') > props.site.startDate;
   return anchor.value.slice(0, 7) > props.site.startDate.slice(0, 7);
 });
 

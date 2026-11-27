@@ -39,6 +39,16 @@ export function weekDates(iso: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
+/**
+ * Obyekt haftasi: 7 kunlik oyna obyekt boshlangan kundan hisoblanadi
+ * (startDate, +7, +14 …). Boshlanishdan oldingi kunlar ko‘rsatilmaydi.
+ */
+export function siteWeekDates(iso: string, startDate: string): string[] {
+  const offset = Math.max(0, daysBetween(startDate, iso));
+  const first = addDays(startDate, offset - (offset % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(first, i));
+}
+
 export function startOfMonth(iso: string): string {
   return iso.slice(0, 8) + '01';
 }

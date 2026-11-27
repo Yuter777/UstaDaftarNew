@@ -3,6 +3,7 @@ import {
   addDays,
   addMonths,
   daysBetween,
+  siteWeekDates,
   formatDayMonth,
   monthGrid,
   startOfWeek,
@@ -33,5 +34,26 @@ describe('dates', () => {
     expect(addMonths('2026-01-31', 1)).toBe('2026-02-01');
     expect(formatDayMonth('2026-01-02')).toBe('02.01');
     expect(formatDayMonth('2026-01-02', true)).toBe('02.01.2026');
+  });
+});
+
+describe('siteWeekDates', () => {
+  it('bugun boshlangan obyekt: oyna bugundan boshlanadi', () => {
+    expect(siteWeekDates('2026-11-27', '2026-11-27')).toEqual([
+      '2026-11-27',
+      '2026-11-28',
+      '2026-11-29',
+      '2026-11-30',
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+    ]);
+  });
+  it('8-kun — ikkinchi oyna', () => {
+    expect(siteWeekDates('2026-12-04', '2026-11-27')[0]).toBe('2026-12-04');
+    expect(siteWeekDates('2026-12-03', '2026-11-27')[0]).toBe('2026-11-27');
+  });
+  it('boshlanishdan oldingi sana — birinchi oyna', () => {
+    expect(siteWeekDates('2026-11-20', '2026-11-27')[0]).toBe('2026-11-27');
   });
 });

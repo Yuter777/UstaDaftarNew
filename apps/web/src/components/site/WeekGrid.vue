@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { weekDates, type DayStatus, type ObjectWorker, type Site } from '@usta/core';
+import { siteWeekDates, type DayStatus, type ObjectWorker, type Site } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
 import { telegram } from '@/lib/telegram';
@@ -13,7 +13,7 @@ const { t } = useI18n();
 const f = useFmt();
 const data = useDataStore();
 
-const dates = computed(() => weekDates(props.anchor));
+const dates = computed(() => siteWeekDates(props.anchor, props.site.startDate));
 
 function disabled(date: string) {
   return date > data.today || date < props.site.startDate;
