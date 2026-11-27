@@ -36,6 +36,7 @@ export default {
   errors: {
     offline: 'Internet yo‘q. Qayta urinib ko‘ring',
     load: 'Yuklab bo‘lmadi',
+    syncFailed: 'Bir o‘zgarish saqlanmadi. Qayta tekshiring',
   },
   fx: {
     manual: 'Qo‘lda kiritildi',

@@ -1,30 +1,274 @@
-import type { Repo } from './repo';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
+import type { Database } from './database.types';
+import {
+  attendanceFromRow,
+  attendanceToRow,
+  linkFromRow,
+  objectWorkerFromRow,
+  objectWorkerToRow,
+  paymentFromRow,
+  paymentToRow,
+  siteFromRow,
+  siteToRow,
+  teamFromRow,
+  workerFromRow,
+  workerToRow,
+} from './mappers';
+import { applyOp, createQueue, type OfflineQueue, type Op } from './offlineQueue';
+import type { Repo, SharedView, TeamData } from './repo';
 import * as auth from './supabaseAuth';
 
-/**
- * Supabase amalga oshirish — keyingi promptda (02-backend-bot-prompt.md) to‘ldiriladi.
- */
-export function createSupabaseRepo(): Repo {
-  const notReady = (): never => {
-    throw new Error('supabaseRepo hali tayyor emas (02-backend-bot-prompt.md)');
+const QUEUE_KEY = 'usta-daftar:queue:v1';
+const SNAPSHOT_KEY = 'usta-daftar:snapshot:v1';
+const PAGE = 1000;
+
+/** Server/tarmoq xatosi: status 0 = tarmoq yo‘q */
+export class DbError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'DbError';
+  }
+}
+
+export function isTransient(e: unknown): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  if (e instanceof DbError) {
+    const s = e.status;
+    return s === 0 || s === 401 || s === 408 || s === 429 || s >= 500;
+  }
+  // fetch TypeError va boshqa kutilmagan xatolar — tarmoq deb hisoblaymiz
+  return e instanceof TypeError;
+}
+
+type Res = { error: { code?: string; message: string } | null; status: number };
+
+function check(r: Res): void {
+  if (r.error) throw new DbError(r.status, r.error.code ?? '', r.error.message);
+}
+
+function db(): SupabaseClient<Database> {
+  return supabase() as unknown as SupabaseClient<Database>;
+}
+
+/** PostgREST bir so‘rovda ko‘pi bilan 1000 qator beradi — sahifalab o‘qiymiz */
+async function fetchAll<T>(
+  table: keyof Database['public']['Tables'],
+  orderBy: string,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const r = await db()
+      .from(table)
+      .select('*')
+      .order(orderBy)
+      .range(from, from + PAGE - 1);
+    check(r);
+    const rows = (r.data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < PAGE) return out;
+  }
+}
+
+async function exec(op: Op): Promise<void> {
+  const d = db();
+  switch (op.kind) {
+    case 'team':
+      return check(await d.from('teams').update({ name: op.team.name }).eq('id', op.team.id));
+    case 'worker':
+      return check(await d.from('workers').upsert(workerToRow(op.worker)));
+    case 'site':
+      return check(await d.from('sites').upsert(siteToRow(op.site)));
+    case 'ow':
+      return check(
+        await d
+          .from('site_workers')
+          .upsert(objectWorkerToRow(op.ow), { onConflict: 'site_id,worker_id' }),
+      );
+    case 'owDel':
+      return check(
+        await d
+          .from('site_workers')
+          .delete()
+          .eq('site_id', op.objectId)
+          .eq('worker_id', op.workerId),
+      );
+    case 'att':
+      return check(
+        await d
+          .from('attendance')
+          .upsert(attendanceToRow(op.att), { onConflict: 'site_id,worker_id,date' }),
+      );
+    case 'attDel':
+      return check(
+        await d
+          .from('attendance')
+          .delete()
+          .eq('site_id', op.objectId)
+          .eq('worker_id', op.workerId)
+          .eq('date', op.date),
+      );
+    case 'pay':
+      return check(await d.from('payments').upsert(paymentToRow(op.payment, op.teamId)));
+    case 'payDel':
+      return check(await d.from('payments').delete().eq('id', op.id));
+    case 'revoke':
+      return check(
+        await d
+          .from('share_links')
+          .update({ revoked: true })
+          .eq('worker_id', op.workerId)
+          .eq('revoked', false),
+      );
+  }
+}
+
+function readSnapshot(userId: string): TeamData | null {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as { userId: string; data: TeamData };
+    return s.userId === userId ? s.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSnapshot(userId: string, data: TeamData): void {
+  try {
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ userId, data }));
+  } catch {
+    // joy yetmasa — oflayn nusxasiz ishlaymiz
+  }
+}
+
+async function fetchTeamData(teamId: string): Promise<TeamData> {
+  const d = db();
+  const teamRes = await d.from('teams').select('*').eq('id', teamId).single();
+  check(teamRes);
+  const [workers, sites, ows, att, pays, links] = await Promise.all([
+    fetchAll<Database['public']['Tables']['workers']['Row']>('workers', 'created_at'),
+    fetchAll<Database['public']['Tables']['sites']['Row']>('sites', 'created_at'),
+    fetchAll<Database['public']['Tables']['site_workers']['Row']>('site_workers', 'created_at'),
+    fetchAll<Database['public']['Tables']['attendance']['Row']>('attendance', 'id'),
+    fetchAll<Database['public']['Tables']['payments']['Row']>('payments', 'created_at'),
+    fetchAll<Database['public']['Tables']['share_links']['Row']>('share_links', 'created_at'),
+  ]);
+  // RLS faqat o‘z brigadani beradi; bir nechta brigada bo‘lsa (keyin) — team_id bo‘yicha
+  const siteIds = new Set(sites.filter((s) => s.team_id === teamId).map((s) => s.id));
+  return {
+    team: teamFromRow(teamRes.data!),
+    workers: workers.filter((w) => w.team_id === teamId && !w.archived).map(workerFromRow),
+    sites: sites.filter((s) => siteIds.has(s.id)).map(siteFromRow),
+    objectWorkers: ows.filter((o) => siteIds.has(o.site_id)).map(objectWorkerFromRow),
+    attendance: att.filter((a) => siteIds.has(a.site_id)).map(attendanceFromRow),
+    payments: pays.filter((p) => p.team_id === teamId).map(paymentFromRow),
+    links: links.filter((l) => l.team_id === teamId).map(linkFromRow),
   };
+}
+
+export function createSupabaseRepo(): Repo {
+  let queue: OfflineQueue | null = null;
+
+  function q(): OfflineQueue {
+    if (queue) return queue;
+    queue = createQueue({
+      storage: localStorage,
+      key: QUEUE_KEY,
+      exec,
+      isTransient,
+      onDropped: (op, e) => {
+        console.warn('sync: amal tashlandi', op, e);
+        window.dispatchEvent(new CustomEvent('usta:sync-dropped'));
+      },
+    });
+    // Internet qaytganda / ilovaga qaytilganda / har 20 soniyada qayta yuborish
+    const retry = () => {
+      if (queue?.pending().length) void queue.flush();
+    };
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') retry();
+    });
+    setInterval(retry, 20_000);
+    return queue;
+  }
+
+  const put = (op: Op) => q().enqueue(op);
+
   return {
     getSession: auth.getSession,
     signIn: auth.signIn,
     signOut: auth.signOut,
     linkGoogle: auth.linkGoogle,
-    loadTeamData: notReady,
-    saveTeam: notReady,
-    saveWorker: notReady,
-    saveSite: notReady,
-    saveObjectWorker: notReady,
-    deleteObjectWorker: notReady,
-    saveAttendance: notReady,
-    deleteAttendance: notReady,
-    savePayment: notReady,
-    deletePayment: notReady,
-    createShareLink: notReady,
-    revokeShareLinks: notReady,
-    getSharedView: notReady,
+
+    async loadTeamData() {
+      const { data } = await supabase().auth.getSession();
+      const userId = data.session?.user.id;
+      if (!userId) throw new Error('not signed in');
+      const teamId = await auth.currentTeamId().catch(() => readSnapshot(userId)?.team.id);
+      if (!teamId) throw new Error('team');
+
+      // Avval kutilayotgan o‘zgarishlarni yuborib ko‘ramiz
+      await q().flush();
+      let result: TeamData;
+      try {
+        result = await fetchTeamData(teamId);
+        writeSnapshot(userId, result);
+      } catch (e) {
+        const snap = readSnapshot(userId);
+        if (!snap || !isTransient(e)) throw e;
+        result = snap; // oflayn: oxirgi nusxa
+      }
+      for (const op of q().pending()) applyOp(result, op);
+      return result;
+    },
+
+    saveTeam: (team) => put({ kind: 'team', team }),
+    saveWorker: (worker) => put({ kind: 'worker', worker }),
+    saveSite: (site) => put({ kind: 'site', site }),
+    saveObjectWorker: (ow) => put({ kind: 'ow', ow }),
+    deleteObjectWorker: (objectId, workerId) => put({ kind: 'owDel', objectId, workerId }),
+    saveAttendance: (att) => put({ kind: 'att', att }),
+    deleteAttendance: (objectId, workerId, date) =>
+      put({ kind: 'attDel', objectId, workerId, date }),
+    async savePayment(payment) {
+      const teamId = await auth.currentTeamId();
+      return put({ kind: 'pay', payment, teamId });
+    },
+    deletePayment: (id) => put({ kind: 'payDel', id }),
+
+    async createShareLink(workerId) {
+      // Token serverda yaratiladi — internet kerak. Avval navbat (odam hali yuborilmagan bo‘lishi mumkin).
+      await q().flush();
+      const teamId = await auth.currentTeamId();
+      const existing = await db()
+        .from('share_links')
+        .select('*')
+        .eq('worker_id', workerId)
+        .eq('revoked', false)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      check(existing);
+      if (existing.data) return linkFromRow(existing.data);
+      const r = await db()
+        .from('share_links')
+        .insert({ team_id: teamId, worker_id: workerId })
+        .select('*')
+        .single();
+      check(r);
+      return linkFromRow(r.data!);
+    },
+
+    revokeShareLinks: (workerId) => put({ kind: 'revoke', workerId }),
+
+    async getSharedView(_token: string): Promise<SharedView | null> {
+      throw new Error('public-report hali ulanmagan');
+    },
   };
 }

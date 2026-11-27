@@ -8,13 +8,43 @@ import type { AuthProvider, Session } from './repo';
 /** Joriy foydalanuvchining brigadasi (keshlanadi — har so‘rovda kerak) */
 let teamIdCache: { userId: string; teamId: string; telegramId: number | null } | null = null;
 
+const SESSION_CACHE_KEY = 'usta-daftar:session:v1';
+
 export async function currentTeamId(): Promise<string> {
   const { data } = await supabase().auth.getSession();
   const user = data.session?.user;
   if (!user) throw new Error('not signed in');
   if (teamIdCache?.userId === user.id) return teamIdCache.teamId;
-  const s = await buildSession(user);
+  const s = await sessionFor(user);
   return s.teamId;
+}
+
+/** buildSession + oflayn zaxira: internet yo‘q bo‘lsa oxirgi ma’lum sessiya */
+async function sessionFor(user: User): Promise<Session> {
+  try {
+    const s = await buildSession(user);
+    try {
+      localStorage.setItem(
+        SESSION_CACHE_KEY,
+        JSON.stringify({ session: s, telegramId: teamIdCache?.telegramId ?? null }),
+      );
+    } catch {
+      /* empty */
+    }
+    return s;
+  } catch (e) {
+    try {
+      const raw = localStorage.getItem(SESSION_CACHE_KEY);
+      const c = raw ? (JSON.parse(raw) as { session: Session; telegramId: number | null }) : null;
+      if (c && c.session.userId === user.id) {
+        teamIdCache = { userId: user.id, teamId: c.session.teamId, telegramId: c.telegramId };
+        return c.session;
+      }
+    } catch {
+      /* empty */
+    }
+    throw e;
+  }
 }
 
 async function buildSession(user: User): Promise<Session> {
@@ -84,7 +114,7 @@ export async function getSession(): Promise<Session | null> {
   if (telegram.isInside) {
     // Telegram ichida: sessiya boshqa Telegram akkauntiga tegishli bo‘lsa — qayta kirish
     if (user) {
-      const s = await buildSession(user).catch(() => null);
+      const s = await sessionFor(user).catch(() => null);
       const tgId = telegram.user?.id;
       const own = teamIdCache?.telegramId;
       // Google bilan kirgan yoki o‘sha Telegram akkaunti — sessiya qoladi
@@ -96,7 +126,7 @@ export async function getSession(): Promise<Session | null> {
   }
 
   if (!user) return null;
-  return buildSession(user);
+  return sessionFor(user);
 }
 
 export async function signIn(provider: AuthProvider): Promise<Session> {
@@ -120,6 +150,7 @@ export async function signIn(provider: AuthProvider): Promise<Session> {
 
 export async function signOut(): Promise<void> {
   teamIdCache = null;
+  localStorage.removeItem(SESSION_CACHE_KEY);
   await supabase().auth.signOut({ scope: 'local' });
 }
 

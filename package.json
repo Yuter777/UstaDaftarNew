@@ -12,7 +12,10 @@
     "test": "pnpm -r test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "gen:types": "supabase gen types typescript --linked --schema public > apps/web/src/data/database.generated.ts",
+    "test:db": "supabase test db",
+    "test:functions": "deno test --config supabase/functions/deno.json --no-lock supabase/functions"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

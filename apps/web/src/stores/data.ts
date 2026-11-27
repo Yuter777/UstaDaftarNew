@@ -101,6 +101,14 @@ export const useDataStore = defineStore('data', () => {
     });
   }
 
+  // Oflayn yozilgan amal keyin server tomonidan rad etilsa — ma’lumotni qayta yuklaymiz
+  if (typeof window !== 'undefined') {
+    window.addEventListener('usta:sync-dropped', () => {
+      useUiStore().toast(i18n.global.t('errors.syncFailed'), 'error');
+      void load(true);
+    });
+  }
+
   async function load(force = false): Promise<void> {
     if (status.value === 'loading') return;
     if (status.value === 'ready' && !force) return;
