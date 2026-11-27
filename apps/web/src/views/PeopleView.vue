@@ -2,9 +2,8 @@
 import { paths } from '@/router/paths';
 import { computed, onMounted, ref } from 'vue';
 import { Plus, Send, UsersRound } from 'lucide-vue-next';
-import type { RoleTag, Worker } from '@usta/core';
+import type { RoleTag } from '@usta/core';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
 import { useFmt } from '@/composables/useFmt';
 import { useShareWorker } from '@/composables/useShareWorker';
 import { useDataStore } from '@/stores/data';
@@ -19,7 +18,6 @@ import PersonFormSheet from '@/components/PersonFormSheet.vue';
 const { t } = useI18n();
 const f = useFmt();
 const data = useDataStore();
-const router = useRouter();
 const { share } = useShareWorker();
 
 onMounted(() => data.load());
@@ -59,10 +57,8 @@ const info = computed(() => {
   return m;
 });
 
+// Yangi odam saqlangach sahifa o‘zgarmaydi — odam ro‘yxatda paydo bo‘ladi
 const formOpen = ref(false);
-function onSaved(w: Worker) {
-  router.push(paths.person(w.id));
-}
 </script>
 
 <template>
@@ -145,6 +141,6 @@ function onSaved(w: Worker) {
     </div>
     <EmptyState v-else :icon="UsersRound" :title="t('people.empty')" />
 
-    <PersonFormSheet v-model:open="formOpen" with-phone @saved="onSaved" />
+    <PersonFormSheet v-model:open="formOpen" with-phone />
   </main>
 </template>
