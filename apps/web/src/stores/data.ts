@@ -2,10 +2,8 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import {
   balanceForWorker,
-  defaultOvertimeRate,
   isArchived,
   nextDayStatus,
-  nextOvertime,
   settleSite,
   toIsoDate,
   type Attendance,
@@ -317,7 +315,6 @@ export const useDataStore = defineStore('data', () => {
       startDate: input.startDate,
       status: 'active',
       totalMode: 'sum',
-      overtimeRatePerHour: defaultOvertimeRate(ows) || 25_000,
       clientName: input.clientName?.trim() || undefined,
       clientPhone: input.clientPhone?.trim() || undefined,
     };
@@ -350,7 +347,6 @@ export const useDataStore = defineStore('data', () => {
     workerId: string,
     date: string,
     st: DayStatus | null,
-    overtime?: number,
   ): Promise<boolean> {
     const key = attKey(siteId, workerId, date);
     const prev = attIndex.value.get(key);
@@ -365,13 +361,7 @@ export const useDataStore = defineStore('data', () => {
         () => repo.deleteAttendance(siteId, workerId, date),
       );
     }
-    const next: Attendance = {
-      objectId: siteId,
-      workerId,
-      date,
-      status: st,
-      overtimeHours: overtime ?? (st === 'absent' ? 0 : (prev?.overtimeHours ?? 0)),
-    };
+    const next: Attendance = { objectId: siteId, workerId, date, status: st };
     const undo = upsertLocal(attendance.value, next, match);
     return persist(undo, () => repo.saveAttendance(next));
   }
@@ -380,14 +370,6 @@ export const useDataStore = defineStore('data', () => {
   function cycleAttendance(siteId: string, workerId: string, date: string): Promise<boolean> {
     const cur = getAttendance(siteId, workerId, date)?.status ?? null;
     return setAttendance(siteId, workerId, date, nextDayStatus(cur));
-  }
-
-  /** Kech qolish chipi: 0 → 1 → 2 → 3 → 0 (kelmagan bo‘lsa "keldi" qo‘yiladi) */
-  function cycleOvertime(siteId: string, workerId: string, date: string): Promise<boolean> {
-    const cur = getAttendance(siteId, workerId, date);
-    const h = nextOvertime(cur?.overtimeHours ?? 0);
-    const st: DayStatus = cur && cur.status !== 'absent' ? cur.status : 'full';
-    return setAttendance(siteId, workerId, date, st, h);
   }
 
   async function addPayment(input: NewPaymentInput): Promise<boolean> {
@@ -505,7 +487,6 @@ export const useDataStore = defineStore('data', () => {
     removeFromSite,
     setAttendance,
     cycleAttendance,
-    cycleOvertime,
     addPayment,
     deletePayment,
     finishSite,

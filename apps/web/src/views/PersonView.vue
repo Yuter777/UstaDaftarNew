@@ -148,7 +148,7 @@ async function remove(id: string) {
               {{ site.name }}
             </p>
             <p class="text-15 text-muted">
-              {{ f.days(row.days, row.overtimeHours) }} ·
+              {{ f.days(row.days) }} ·
               <template v-if="row.earned !== null">
                 {{ t('money.calc', { v: f.money(row.earned) }) }} ·
               </template>

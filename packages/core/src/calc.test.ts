@@ -3,12 +3,9 @@ import {
   addDays,
   balanceForWorker,
   defaultEndDate,
-  defaultOvertimeRate,
   earnedFor,
   isArchived,
   nextDayStatus,
-  nextOvertime,
-  overtimeTotal,
   settleSite,
   usd,
   uzs,
@@ -20,6 +17,8 @@ import {
 } from './index.ts';
 
 // ---- 4-bo‘limdagi namunaviy holat: "Yunusobod, 4-kvartal" ----
+// Eslatma: asl misolda Temurda 2 soat kech qolish (50 000) bor edi. Kech qolish funksiyasi
+// olib tashlangani uchun (2026-11-28) raqamlar shunga moslab qayta hisoblangan.
 const SITE_ID = 'yunusobod';
 const START = '2026-01-02';
 const END = '2026-01-18';
@@ -34,7 +33,6 @@ const site: Site = {
   areaM2: 200,
   pricePerM2: 120_000,
   total: uzs(200 * 120_000),
-  overtimeRatePerHour: 25_000,
 };
 
 const ows: ObjectWorker[] = [
@@ -65,12 +63,10 @@ function days(workerId: string, n: number, from = START): Attendance[] {
     workerId,
     date: addDays(from, i),
     status: 'full' as const,
-    overtimeHours: 0,
   }));
 }
 
 const temur = days('temur', 14);
-temur[9]!.overtimeHours = 2;
 const jasur = days('jasur', 13);
 const bekzod = days('bekzod', 1, '2026-01-13');
 // Oxirgi davomat kuni 18.01 bo‘lishi uchun ustalar
@@ -119,19 +115,19 @@ describe('namunaviy holat (Yunusobod, 4-kvartal)', () => {
   });
 
   it('kunlik ishlaganlar hisobi', () => {
-    expect(row(finished, 'temur').earned).toBe(2_150_000);
+    expect(row(finished, 'temur').earned).toBe(2_100_000);
     expect(row(finished, 'jasur').earned).toBe(1_560_000);
     expect(row(finished, 'bekzod').earned).toBe(200_000);
   });
 
-  it('ayriladi 3 910 000, pool 20 090 000', () => {
-    expect(finished.fixedTotal).toBe(3_910_000);
-    expect(finished.pool).toBe(20_090_000);
+  it('ayriladi 3 860 000, pool 20 140 000', () => {
+    expect(finished.fixedTotal).toBe(3_860_000);
+    expect(finished.pool).toBe(20_140_000);
   });
 
-  it('foizchilar 10 045 000 dan', () => {
-    expect(row(finished, 'ahmad').earned).toBe(10_045_000);
-    expect(row(finished, 'sobit').earned).toBe(10_045_000);
+  it('foizchilar 10 070 000 dan', () => {
+    expect(row(finished, 'ahmad').earned).toBe(10_070_000);
+    expect(row(finished, 'sobit').earned).toBe(10_070_000);
     expect(finished.unallocated).toBe(0);
     expect(finished.warnings).toEqual([]);
   });
@@ -145,9 +141,9 @@ describe('namunaviy holat (Yunusobod, 4-kvartal)', () => {
   });
 
   it('qoladi', () => {
-    expect(row(finished, 'ahmad').remaining).toBe(7_045_000);
-    expect(row(finished, 'sobit').remaining).toBe(8_045_000);
-    expect(row(finished, 'temur').remaining).toBe(1_150_000);
+    expect(row(finished, 'ahmad').remaining).toBe(7_070_000);
+    expect(row(finished, 'sobit').remaining).toBe(8_070_000);
+    expect(row(finished, 'temur').remaining).toBe(1_100_000);
     expect(row(finished, 'jasur').remaining).toBe(760_000);
     expect(row(finished, 'bekzod').remaining).toBe(0);
   });
@@ -165,18 +161,18 @@ describe('namunaviy holat (Yunusobod, 4-kvartal)', () => {
     const active = settleSite(site, ows, attendance, payments);
     expect(row(active, 'ahmad').earned).toBeNull();
     expect(row(active, 'ahmad').remaining).toBeNull();
-    expect(row(active, 'ahmad').share).toBe(10_045_000);
-    expect(row(active, 'temur').remaining).toBe(1_150_000);
+    expect(row(active, 'ahmad').share).toBe(10_070_000);
+    expect(row(active, 'temur').remaining).toBe(1_100_000);
     const preview = settleSite(site, ows, attendance, payments, { asFinished: true });
-    expect(row(preview, 'ahmad').earned).toBe(10_045_000);
+    expect(row(preview, 'ahmad').earned).toBe(10_070_000);
   });
 
   it('balanceForWorker', () => {
     const b = balanceForWorker('temur', [{ site, objectWorkers: ows, attendance, payments }]);
     expect(b).toMatchObject({
-      earned: 2_150_000,
+      earned: 2_100_000,
       paid: 1_000_000,
-      remaining: 1_150_000,
+      remaining: 1_100_000,
       pending: false,
     });
     const a = balanceForWorker('ahmad', [{ site, objectWorkers: ows, attendance, payments }]);
@@ -186,24 +182,18 @@ describe('namunaviy holat (Yunusobod, 4-kvartal)', () => {
 });
 
 describe('qoidalar', () => {
-  const s = { overtimeRatePerHour: 25_000 };
-  const att = (status: Attendance['status'], overtimeHours = 0): Attendance => ({
+  const att = (status: Attendance['status']): Attendance => ({
     objectId: 'o',
     workerId: 'w',
     date: '2026-01-05',
     status,
-    overtimeHours,
   });
 
   it('workedDays: full 1, half 0.5, absent 0', () => {
     expect(workedDays([att('full'), att('half'), att('absent')])).toBe(1.5);
   });
 
-  it('overtimeTotal', () => {
-    expect(overtimeTotal([att('full', 2), att('full', 1)], s)).toBe(75_000);
-  });
-
-  it('oylik: rate / 26 × days + overtime', () => {
+  it('oylik: rate / 26 × days', () => {
     const ow: ObjectWorker = {
       objectId: 'o',
       workerId: 'w',
@@ -212,8 +202,7 @@ describe('qoidalar', () => {
       isHelper: false,
     };
     const a = Array.from({ length: 10 }, () => att('full'));
-    a[0]!.overtimeHours = 1;
-    expect(earnedFor(ow, a, s)).toBe(1_025_000);
+    expect(earnedFor(ow, a)).toBe(1_000_000);
   });
 
   it('ishbay: pieceAmount yoki 0', () => {
@@ -224,8 +213,8 @@ describe('qoidalar', () => {
       rate: 0,
       isHelper: false,
     };
-    expect(earnedFor(ow, [att('full')], s)).toBe(0);
-    expect(earnedFor({ ...ow, pieceAmount: 900_000 }, [att('full')], s)).toBe(900_000);
+    expect(earnedFor(ow, [att('full')])).toBe(0);
+    expect(earnedFor({ ...ow, pieceAmount: 900_000 }, [att('full')])).toBe(900_000);
   });
 
   it('foizlar 100 emas — ogohlantirish, qolgani brigadaga', () => {
@@ -236,8 +225,8 @@ describe('qoidalar', () => {
       payments,
     );
     expect(r.warnings).toContain('percentSumNot100');
-    expect(row(r, 'sobit').earned).toBe(6_027_000);
-    expect(r.unallocated).toBe(20_090_000 - 10_045_000 - 6_027_000);
+    expect(row(r, 'sobit').earned).toBe(6_042_000);
+    expect(r.unallocated).toBe(20_140_000 - 10_070_000 - 6_042_000);
   });
 
   it('foizchi yo‘q — hammasi brigadaga qoladi', () => {
@@ -247,7 +236,7 @@ describe('qoidalar', () => {
       attendance,
       payments,
     );
-    expect(r.unallocated).toBe(20_090_000);
+    expect(r.unallocated).toBe(20_140_000);
     expect(r.warnings).toEqual([]);
   });
 
@@ -260,7 +249,7 @@ describe('qoidalar', () => {
 
   it('tugash sanasidan keyingi davomat hisobga kirmaydi', () => {
     const r = settleSite({ ...site, endDate: '2026-01-10' }, ows, attendance, payments);
-    // Temur 02.01–10.01: 9 kun (kech qolish 11.01 da — kirmaydi)
+    // Temur 02.01–10.01: 9 kun (11.01 dan keyingilar kirmaydi)
     expect(row(r, 'temur').earned).toBe(9 * 150_000);
   });
 
@@ -276,15 +265,10 @@ describe('qoidalar', () => {
     expect(isArchived({ status: 'active' }, '2026-02-01')).toBe(false);
   });
 
-  it('defaultOvertimeRate: eng ko‘p kunlik stavka / 8', () => {
-    expect(defaultOvertimeRate(ows)).toBe(25_000);
-  });
-
-  it('katak aylanishi va kech qolish chipi', () => {
+  it('katak aylanishi', () => {
     expect(nextDayStatus(null)).toBe('full');
     expect(nextDayStatus('full')).toBe('half');
     expect(nextDayStatus('half')).toBe('absent');
     expect(nextDayStatus('absent')).toBeNull();
-    expect([0, 1, 2, 3].map(nextOvertime)).toEqual([1, 2, 3, 0]);
   });
 });

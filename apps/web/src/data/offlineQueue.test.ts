@@ -17,7 +17,7 @@ class Transient extends Error {}
 
 const att = (date: string, status: Attendance['status'] = 'full'): Op => ({
   kind: 'att',
-  att: { objectId: 's1', workerId: 'w1', date, status, overtimeHours: 0 },
+  att: { objectId: 's1', workerId: 'w1', date, status },
 });
 
 function setup(opts: { online?: () => boolean; fail?: (op: Op) => Error | null } = {}) {
@@ -126,9 +126,7 @@ describe('offlineQueue', () => {
       workers: [],
       sites: [],
       objectWorkers: [],
-      attendance: [
-        { objectId: 's1', workerId: 'w1', date: '2026-11-01', status: 'full', overtimeHours: 0 },
-      ],
+      attendance: [{ objectId: 's1', workerId: 'w1', date: '2026-11-01', status: 'full' }],
       payments: [],
       links: [{ token: 'x', workerId: 'w1', revoked: false, createdAt: '' }],
     };

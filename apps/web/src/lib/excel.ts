@@ -3,7 +3,6 @@ import {
   daysInMonth,
   earnedFor,
   formatDayMonth,
-  overtimeHours,
   settleSite,
   startOfMonth,
   toUzs,
@@ -110,7 +109,6 @@ function attendanceSheet(
     t('excel.name'),
     ...dates.map((x) => formatDayMonth(x)),
     t('excel.days'),
-    t('excel.overtime'),
   ];
   ws.addRow(head);
   for (const site of sites) {
@@ -125,17 +123,15 @@ function attendanceSheet(
         workerName(d, ow.workerId),
         ...dates.map((x) => {
           const a = byDate.get(x);
-          if (!a) return '';
-          return MARK[a.status] + (a.overtimeHours ? ` +${a.overtimeHours}` : '');
+          return a ? MARK[a.status] : '';
         }),
         workedDays(own),
-        overtimeHours(own),
       ]);
     }
   }
   finish(ws);
   ws.columns.forEach((c, i) => {
-    if (i >= (withSiteCol ? 2 : 1) && i < head.length - 2) {
+    if (i >= (withSiteCol ? 2 : 1) && i < head.length - 1) {
       c.width = 6;
       c.alignment = { horizontal: 'center' };
     }
@@ -250,7 +246,6 @@ export async function exportMonthlyReport(
     t('excel.type'),
     t('excel.rate'),
     t('excel.days'),
-    t('excel.overtime'),
     t('excel.earned'),
     t('excel.paid'),
   ]);
@@ -270,7 +265,7 @@ export async function exportMonthlyReport(
         .reduce((s, p) => s + toUzs(p.money), 0);
       if (own.length === 0 && paid === 0) continue;
       const w = d.workers.find((x) => x.id === ow.workerId);
-      let earned: number | string = earnedFor(ow, att, site) ?? t('excel.afterFinish');
+      let earned: number | string = earnedFor(ow, att) ?? t('excel.afterFinish');
       if (ow.payType === 'piece') earned = ow.pieceAmount ?? t('excel.afterFinish');
       calc.addRow([
         site.name,
@@ -279,13 +274,12 @@ export async function exportMonthlyReport(
         typeLabel(t, ow),
         rateLabel(ow),
         workedDays(own),
-        overtimeHours(own),
         earned,
         paid,
       ]);
     }
   }
-  finish(calc, [5, 8, 9]);
+  finish(calc, [5, 7, 8]);
 
   paymentsSheet(
     wb,

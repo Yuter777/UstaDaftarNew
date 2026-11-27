@@ -69,7 +69,6 @@ export const toSite = (r: Row): Site => ({
           rateToUzs: n(r.total_rate_to_uzs ?? 1),
           rateSource: r.total_rate_source ?? 'cbu',
         },
-  overtimeRatePerHour: n(r.overtime_rate_per_hour),
 });
 
 export const toOw = (r: Row): ObjectWorker => ({
@@ -87,7 +86,6 @@ export const toAtt = (r: Row): Attendance => ({
   workerId: r.worker_id,
   date: r.date,
   status: r.status,
-  overtimeHours: n(r.overtime_hours),
 });
 
 export const toPay = (r: Row): Payment => ({

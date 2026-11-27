@@ -48,7 +48,6 @@ export const siteFromRow = (r: SiteRow): Site => ({
           rateToUzs: num(r.total_rate_to_uzs ?? 1),
           rateSource: r.total_rate_source ?? 'cbu',
         },
-  overtimeRatePerHour: num(r.overtime_rate_per_hour),
   clientName: opt(r.client_name),
   clientPhone: opt(r.client_phone),
   clientPromiseDate: opt(r.client_promise_date),
@@ -69,7 +68,6 @@ export const attendanceFromRow = (r: AttendanceRow): Attendance => ({
   workerId: r.worker_id,
   date: r.date,
   status: r.status,
-  overtimeHours: num(r.overtime_hours),
 });
 
 export const paymentFromRow = (r: PaymentRow): Payment => ({
@@ -119,7 +117,6 @@ export const siteToRow = (s: Site) => ({
   total_currency: s.total?.currency ?? null,
   total_rate_to_uzs: s.total?.rateToUzs ?? null,
   total_rate_source: s.total?.rateSource ?? null,
-  overtime_rate_per_hour: s.overtimeRatePerHour,
   client_name: s.clientName ?? null,
   client_phone: s.clientPhone ?? null,
   client_promise_date: s.clientPromiseDate ?? null,
@@ -140,7 +137,6 @@ export const attendanceToRow = (a: Attendance) => ({
   worker_id: a.workerId,
   date: a.date,
   status: a.status,
-  overtime_hours: a.overtimeHours,
 });
 
 export const paymentToRow = (p: Payment, teamId: string) => ({

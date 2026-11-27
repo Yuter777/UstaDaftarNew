@@ -66,7 +66,6 @@ function tap(m: ObjectWorker, date: string) {
         v-for="d in dates"
         :key="d"
         :status="cell(m, d)?.status ?? null"
-        :overtime="cell(m, d)?.overtimeHours"
         :today="d === data.today"
         :disabled="disabled(d)"
         :dash="m.isHelper && d < data.today"

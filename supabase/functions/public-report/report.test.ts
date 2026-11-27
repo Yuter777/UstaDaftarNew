@@ -9,15 +9,14 @@ const site: Site = {
   startDate: '2026-11-01',
   status: 'active',
   totalMode: 'sum',
-  overtimeRatePerHour: 25_000,
 };
 const ows: ObjectWorker[] = [
   { objectId: 's1', workerId: 'w1', payType: 'daily', rate: 200_000, isHelper: false },
   { objectId: 's1', workerId: 'w2', payType: 'daily', rate: 300_000, isHelper: false },
 ];
 const att: Attendance[] = [
-  { objectId: 's1', workerId: 'w1', date: '2026-11-01', status: 'full', overtimeHours: 0 },
-  { objectId: 's1', workerId: 'w2', date: '2026-11-01', status: 'full', overtimeHours: 0 },
+  { objectId: 's1', workerId: 'w1', date: '2026-11-01', status: 'full' },
+  { objectId: 's1', workerId: 'w2', date: '2026-11-01', status: 'full' },
 ];
 const money = (amount: number) => ({
   amount,

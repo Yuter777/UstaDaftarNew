@@ -45,8 +45,6 @@ export interface Attendance {
   /** YYYY-MM-DD */
   date: string;
   status: DayStatus;
-  /** 0..6 */
-  overtimeHours: number;
 }
 
 export interface Payment {
@@ -76,7 +74,6 @@ export interface Site {
   areaM2?: number;
   pricePerM2?: number;
   total?: Money;
-  overtimeRatePerHour: number;
   clientName?: string;
   clientPhone?: string;
   clientPromiseDate?: string;

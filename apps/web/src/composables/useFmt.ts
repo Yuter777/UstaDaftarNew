@@ -107,11 +107,10 @@ export function useFmt() {
         return `${a.getDate()} – ${b.getDate()} ${m[b.getMonth()]}`;
       return `${a.getDate()} ${m[a.getMonth()]} – ${b.getDate()} ${m[b.getMonth()]}`;
     },
-    /** "14 kun", "10 kun + 2 soat", "½ kun" */
-    days: (n: number, overtime = 0) => {
+    /** "14 kun", "10,5 kun" */
+    days: (n: number) => {
       const d = Number.isInteger(n) ? String(n) : String(n).replace('.', ',');
-      const base = t('common.nDays', { n: d });
-      return overtime > 0 ? `${base} + ${t('common.nHours', { n: overtime })}` : base;
+      return t('common.nDays', { n: d });
     },
   };
 }

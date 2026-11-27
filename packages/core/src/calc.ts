@@ -12,17 +12,6 @@ export function workedDays(attendance: readonly Attendance[]): number {
   return attendance.reduce((s, a) => s + dayValue(a.status), 0);
 }
 
-export function overtimeHours(attendance: readonly Attendance[]): number {
-  return attendance.reduce((s, a) => s + (a.overtimeHours || 0), 0);
-}
-
-export function overtimeTotal(
-  attendance: readonly Attendance[],
-  site: Pick<Site, 'overtimeRatePerHour'>,
-): number {
-  return Math.round(overtimeHours(attendance) * site.overtimeRatePerHour);
-}
-
 function ownAttendance(
   ow: Pick<ObjectWorker, 'workerId' | 'objectId'>,
   attendance: readonly Attendance[],
@@ -35,19 +24,13 @@ function ownAttendance(
  * Foizchilar uchun `null` — ular `settleSite` da hisoblanadi.
  * Ishbay — `pieceAmount` (kiritilmagan bo‘lsa 0).
  */
-export function earnedFor(
-  ow: ObjectWorker,
-  attendance: readonly Attendance[],
-  site: Pick<Site, 'overtimeRatePerHour'>,
-): number | null {
-  const own = ownAttendance(ow, attendance);
-  const days = workedDays(own);
-  const ot = overtimeTotal(own, site);
+export function earnedFor(ow: ObjectWorker, attendance: readonly Attendance[]): number | null {
+  const days = workedDays(ownAttendance(ow, attendance));
   switch (ow.payType) {
     case 'daily':
-      return Math.round(days * ow.rate + ot);
+      return Math.round(days * ow.rate);
     case 'monthly':
-      return Math.round((ow.rate / WORK_DAYS_PER_MONTH) * days + ot);
+      return Math.round((ow.rate / WORK_DAYS_PER_MONTH) * days);
     case 'piece':
       return Math.round(ow.pieceAmount ?? 0);
     case 'percent':
@@ -81,7 +64,6 @@ export interface SettleRow {
   percent?: number;
   pieceAmount?: number;
   days: number;
-  overtimeHours: number;
   /** null — foizchi va ish tugamagan yoki obyekt summasi yo‘q ("ish tugagach") */
   earned: number | null;
   /** Foizchining ulushi (tasdiqlashdan oldin ko‘rsatish uchun). Boshqalarda null. */
@@ -130,16 +112,12 @@ export function settleSite(
   const totalUzs = siteTotalUzs(site);
   const warnings: SettleWarning[] = [];
 
-  const base = ows.map((ow) => {
-    const own = ownAttendance(ow, attendance);
-    return {
-      ow,
-      days: workedDays(own),
-      overtimeHours: overtimeHours(own),
-      fixed: earnedFor(ow, attendance, site),
-      paid: paidTo(ow.workerId, site.id, payments),
-    };
-  });
+  const base = ows.map((ow) => ({
+    ow,
+    days: workedDays(ownAttendance(ow, attendance)),
+    fixed: earnedFor(ow, attendance),
+    paid: paidTo(ow.workerId, site.id, payments),
+  }));
 
   const fixedTotal = base.reduce((s, b) => s + (b.fixed ?? 0), 0);
   const pool = totalUzs === null ? null : totalUzs - fixedTotal;
@@ -166,7 +144,6 @@ export function settleSite(
       percent: b.ow.percent,
       pieceAmount: b.ow.pieceAmount,
       days: b.days,
-      overtimeHours: b.overtimeHours,
       earned,
       share,
       paid: b.paid,
@@ -247,26 +224,6 @@ export function isArchived(site: Pick<Site, 'status' | 'finishedAt'>, today: str
   return daysBetween(site.finishedAt.slice(0, 10), today) >= ARCHIVE_AFTER_DAYS;
 }
 
-/** Kech qolish soat narxi uchun default: eng ko‘p uchraydigan kunlik stavka / 8 */
-export function defaultOvertimeRate(
-  objectWorkers: readonly Pick<ObjectWorker, 'payType' | 'rate'>[],
-): number {
-  const counts = new Map<number, number>();
-  for (const o of objectWorkers) {
-    if (o.payType !== 'daily' || !o.rate) continue;
-    counts.set(o.rate, (counts.get(o.rate) ?? 0) + 1);
-  }
-  let best = 0;
-  let bestCount = 0;
-  for (const [rate, c] of counts) {
-    if (c > bestCount || (c === bestCount && rate > best)) {
-      best = rate;
-      bestCount = c;
-    }
-  }
-  return Math.round(best / 8);
-}
-
 /** Davomat katagi bosilganda: bo‘sh → full → half → absent → bo‘sh */
 export function nextDayStatus(s: DayStatus | null): DayStatus | null {
   switch (s) {
@@ -279,9 +236,4 @@ export function nextDayStatus(s: DayStatus | null): DayStatus | null {
     case 'absent':
       return null;
   }
-}
-
-/** Kech qolish chipi: 0 → 1 → 2 → 3 → 0 */
-export function nextOvertime(h: number): number {
-  return h >= 3 ? 0 : h + 1;
 }

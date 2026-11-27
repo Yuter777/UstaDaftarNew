@@ -165,16 +165,10 @@ function cellClass(d: string) {
             <div v-if="!d" />
             <div
               v-else
-              class="relative flex h-[46px] items-center justify-center rounded-[10px] text-16 font-bold"
+              class="flex h-[46px] items-center justify-center rounded-[10px] text-16 font-bold"
               :class="[cellClass(d), d === today ? 'ring-2 ring-accent' : '']"
             >
               {{ Number(d.slice(8)) }}
-              <span
-                v-if="attMap.get(d)?.overtimeHours"
-                class="absolute -top-1.5 -right-1 rounded-full bg-accent px-1 text-10 leading-[14px] font-bold text-white"
-              >
-                +{{ attMap.get(d)?.overtimeHours }}
-              </span>
             </div>
           </template>
         </div>
@@ -188,10 +182,6 @@ function cellClass(d: string) {
           </span>
           <span class="inline-flex items-center gap-1.5">
             <span class="size-3.5 rounded bg-absent-bg" />{{ t('site.legendAbsent') }}
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="rounded bg-accent px-1 text-10 font-bold text-white">+2</span>
-            {{ t('site.legendLate') }}
           </span>
         </div>
       </section>

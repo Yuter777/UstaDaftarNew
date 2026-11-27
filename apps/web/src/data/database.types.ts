@@ -70,7 +70,6 @@ export type SiteRow = {
   total_currency: Ccy | null;
   total_rate_to_uzs: number | null;
   total_rate_source: RateSource | null;
-  overtime_rate_per_hour: number;
   client_name: string | null;
   client_phone: string | null;
   client_promise_date: string | null;
@@ -95,7 +94,6 @@ export type AttendanceRow = {
   worker_id: string;
   date: string;
   status: 'full' | 'half' | 'absent';
-  overtime_hours: number;
   created_at: string;
 };
 

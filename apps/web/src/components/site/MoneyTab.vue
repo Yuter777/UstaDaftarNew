@@ -36,7 +36,7 @@ function rateLine(r: SettleRow): string[] {
     r.payType === 'monthly'
       ? t('money.perMonth', { v: f.money(r.rate) })
       : t('money.perDay', { v: f.money(r.rate) });
-  const days = f.days(r.days, r.overtimeHours);
+  const days = f.days(r.days);
   return [r.isHelper ? t('money.helperDays', { days }) : days, rate];
 }
 

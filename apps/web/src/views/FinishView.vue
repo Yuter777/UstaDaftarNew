@@ -92,7 +92,7 @@ const percentRows = computed(
 const name = (id: string) => data.workerById.get(id)?.name ?? '';
 
 function rowNote(r: SettleRow): string {
-  const days = f.days(r.days, r.overtimeHours);
+  const days = f.days(r.days);
   if (r.isHelper) {
     const role = data.workerById.get(r.workerId)?.roleTag ?? 'usta';
     return t('finish.helperNote', { role: t(`role.${role}`).toLowerCase(), days });
