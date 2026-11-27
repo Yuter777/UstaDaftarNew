@@ -43,6 +43,7 @@ export async function hashKey(s: string): Promise<string> {
 }
 
 // deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
 const n = (v: unknown) => Number(v ?? 0);

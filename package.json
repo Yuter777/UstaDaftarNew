@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "gen:types": "supabase gen types typescript --linked --schema public > apps/web/src/data/database.generated.ts",
     "test:db": "supabase test db",
-    "test:functions": "deno test --config supabase/functions/deno.json --no-lock supabase/functions"
+    "test:functions": "deno test --config supabase/functions/deno.json --no-lock supabase/functions",
+    "bot:setup": "node scripts/set-bot-commands.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
