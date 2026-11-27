@@ -13,7 +13,7 @@ const ui = useUiStore();
       <div
         v-for="t in ui.toasts"
         :key="t.id"
-        class="rounded-[14px] px-4 py-3 text-[16px] font-semibold text-white shadow-lg"
+        class="rounded-[14px] px-4 py-3 text-16 font-semibold text-white shadow-lg"
         :class="t.kind === 'error' ? 'bg-accent-text' : t.kind === 'ok' ? 'bg-ok' : 'bg-ink'"
       >
         {{ t.text }}

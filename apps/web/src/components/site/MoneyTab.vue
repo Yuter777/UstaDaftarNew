@@ -116,11 +116,11 @@ function cardClick() {
       @keydown.enter="openPay('in')"
     >
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[16px] font-semibold text-white/75">{{ t('money.clientPaid') }}</span>
+        <span class="text-16 font-semibold text-white/75">{{ t('money.clientPaid') }}</span>
         <div class="flex items-center gap-1">
           <span
             v-if="site.clientPromiseDate"
-            class="rounded-full bg-highlight px-3 py-1 text-[15px] font-bold text-ink"
+            class="rounded-full bg-highlight px-3 py-1 text-15 font-bold text-ink"
           >
             {{ t('money.promise', { date: f.dm(site.clientPromiseDate) }) }}
           </span>
@@ -137,14 +137,12 @@ function cardClick() {
       </div>
       <div class="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
         <p class="tabular-nums">
-          <span class="text-[32px] font-extrabold">{{ f.money(s.clientPaid) }}</span>
-          <span class="text-[17px] font-semibold text-white/70">
-            / {{ f.compact(s.totalUzs) }}
-          </span>
+          <span class="text-32 font-extrabold">{{ f.money(s.clientPaid) }}</span>
+          <span class="text-17 font-semibold text-white/70"> / {{ f.compact(s.totalUzs) }} </span>
         </p>
         <p
           v-if="s.clientDebt !== null && s.clientDebt > 0"
-          class="text-[18px] font-bold text-highlight"
+          class="text-18 font-bold text-highlight"
         >
           {{ t('money.debt', { v: f.money(s.clientDebt) }) }}
         </p>
@@ -157,10 +155,10 @@ function cardClick() {
       v-else
       class="flex items-center justify-between gap-3 rounded-[20px] bg-dark-card p-4 lg:col-span-2"
     >
-      <span class="text-[17px] font-semibold text-white/85">{{ t('money.noTotal') }}</span>
+      <span class="text-17 font-semibold text-white/85">{{ t('money.noTotal') }}</span>
       <button
         type="button"
-        class="h-[44px] shrink-0 rounded-[10px] bg-highlight px-4 text-[16px] font-bold text-ink"
+        class="h-[44px] shrink-0 rounded-[10px] bg-highlight px-4 text-16 font-bold text-ink"
         @click="totalOpen = true"
       >
         {{ t('money.enterTotal') }}
@@ -179,16 +177,18 @@ function cardClick() {
     >
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span class="truncate text-[20px] font-bold">{{ worker(r.workerId)?.name }}</span>
+          <span class="line-clamp-2 text-20 leading-tight font-bold wrap-anywhere">{{
+            worker(r.workerId)?.name
+          }}</span>
           <Tag :role="worker(r.workerId)?.roleTag ?? 'shogird'" />
         </div>
-        <p class="mt-0.5 text-[15px] text-muted">
+        <p class="mt-0.5 text-15 text-muted">
           <template v-for="(seg, i) in rateLine(r)" :key="i">
             <template v-if="i > 0"> · </template>
             <span class="whitespace-nowrap">{{ seg }}</span>
           </template>
         </p>
-        <p class="text-[15px] text-muted">
+        <p class="text-15 text-muted">
           <span class="whitespace-nowrap">{{
             t('money.calc', { v: f.money(r.earned ?? 0) })
           }}</span>
@@ -197,15 +197,15 @@ function cardClick() {
         </p>
       </div>
       <div class="shrink-0 text-right">
-        <p class="text-[14px] text-muted">
+        <p class="text-14 text-muted">
           {{ (r.remaining ?? 0) < 0 ? t('money.overpaid') : t('money.remains') }}
         </p>
-        <p v-if="r.remaining === 0 && (r.earned ?? 0) > 0" class="text-[19px] font-bold text-ok">
+        <p v-if="r.remaining === 0 && (r.earned ?? 0) > 0" class="text-19 font-bold text-ok">
           {{ t('money.paidOff') }} ✓
         </p>
         <p
           v-else
-          class="text-[24px] font-extrabold max-[380px]:text-[20px] tabular-nums"
+          class="text-24 font-extrabold tabular-nums"
           :class="(r.remaining ?? 0) < 0 ? 'text-muted' : 'text-accent'"
         >
           {{ f.money(Math.abs(r.remaining ?? 0)) }}
@@ -223,7 +223,7 @@ function cardClick() {
 
     <!-- Foizchilar -->
     <template v-if="percentRows.length">
-      <h3 class="mt-2 text-[17px] font-bold text-muted lg:col-span-2">
+      <h3 class="mt-2 text-17 font-bold text-muted lg:col-span-2">
         {{ t('money.percentTitle') }}
       </h3>
       <div
@@ -237,10 +237,12 @@ function cardClick() {
       >
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span class="truncate text-[20px] font-bold">{{ worker(r.workerId)?.name }}</span>
+            <span class="line-clamp-2 text-20 leading-tight font-bold wrap-anywhere">{{
+              worker(r.workerId)?.name
+            }}</span>
             <Tag :role="worker(r.workerId)?.roleTag ?? 'shogird'" />
           </div>
-          <p class="mt-0.5 text-[15px] text-muted">
+          <p class="mt-0.5 text-15 text-muted">
             <template v-if="r.earned === null">
               {{ t('money.percentAfter', { p: r.percent ?? 0 }) }}
             </template>
@@ -248,7 +250,7 @@ function cardClick() {
               {{ t('money.percentDone', { p: r.percent ?? 0, v: f.money(r.earned) }) }}
             </template>
           </p>
-          <p v-if="usdLine(r.workerId)" class="text-[15px] text-muted">
+          <p v-if="usdLine(r.workerId)" class="text-15 text-muted">
             <template v-for="(seg, i) in usdLine(r.workerId)" :key="i">
               <template v-if="i > 0"> + </template>
               <span class="whitespace-nowrap">{{ seg }}</span>
@@ -257,20 +259,17 @@ function cardClick() {
         </div>
         <div class="shrink-0 text-right">
           <template v-if="r.remaining === null">
-            <p class="text-[14px] text-muted">{{ t('money.received') }}</p>
-            <p class="text-[24px] font-extrabold max-[380px]:text-[20px] tabular-nums">
+            <p class="text-14 text-muted">{{ t('money.received') }}</p>
+            <p class="text-24 font-extrabold tabular-nums">
               {{ f.money(r.paid) }}
             </p>
           </template>
           <template v-else>
-            <p class="text-[14px] text-muted">{{ t('money.remains') }}</p>
-            <p v-if="r.remaining === 0" class="text-[19px] font-bold text-ok">
+            <p class="text-14 text-muted">{{ t('money.remains') }}</p>
+            <p v-if="r.remaining === 0" class="text-19 font-bold text-ok">
               {{ t('money.paidOff') }} ✓
             </p>
-            <p
-              v-else
-              class="text-[24px] font-extrabold max-[380px]:text-[20px] text-accent tabular-nums"
-            >
+            <p v-else class="text-24 font-extrabold text-accent tabular-nums">
               {{ f.money(r.remaining) }}
             </p>
           </template>

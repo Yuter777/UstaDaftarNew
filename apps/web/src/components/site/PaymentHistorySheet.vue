@@ -38,18 +38,16 @@ async function remove(id: string) {
   <BottomSheet v-model:open="open">
     <template #header>
       <div v-if="worker" class="flex min-w-0 flex-1 items-center gap-2">
-        <h2 class="truncate text-[22px] font-extrabold">{{ worker.name }}</h2>
+        <h2 class="truncate text-22 font-extrabold">{{ worker.name }}</h2>
         <Tag :role="worker.roleTag" />
       </div>
     </template>
 
     <div class="pb-2">
-      <h3 class="mb-2 text-[15px] font-semibold text-muted">{{ t('money.history') }}</h3>
+      <h3 class="mb-2 text-15 font-semibold text-muted">{{ t('money.history') }}</h3>
       <div v-if="list.length" class="flex flex-col gap-2">
         <SwipeRow v-for="p in list" :key="p.id" @remove="remove(p.id)">
-          <div
-            class="flex h-[56px] items-center justify-between border border-line px-4 text-[17px]"
-          >
+          <div class="flex h-[56px] items-center justify-between border border-line px-4 text-17">
             <span class="text-muted">{{ f.dmy(p.paidAt) }}</span>
             <span class="font-bold tabular-nums">
               <template v-if="p.money.currency === 'USD'">
@@ -60,9 +58,9 @@ async function remove(id: string) {
             </span>
           </div>
         </SwipeRow>
-        <p class="mt-1 text-center text-[14px] text-muted">{{ t('money.swipeHint') }}</p>
+        <p class="mt-1 text-center text-14 text-muted">{{ t('money.swipeHint') }}</p>
       </div>
-      <p v-else class="rounded-[14px] bg-bg py-6 text-center text-[16px] text-muted">
+      <p v-else class="rounded-[14px] bg-bg py-6 text-center text-16 text-muted">
         {{ t('money.noPayments') }}
       </p>
 

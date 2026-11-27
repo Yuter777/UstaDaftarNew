@@ -19,7 +19,7 @@ const text = computed(() => {
   <button
     type="button"
     :disabled="disabled"
-    class="h-[48px] shrink-0 rounded-[12px] border border-line-strong bg-bg px-3.5 text-[16px] font-semibold whitespace-nowrap active:scale-[0.97] disabled:opacity-50"
+    class="h-[48px] shrink-0 rounded-[12px] border border-line-strong bg-bg px-3.5 text-16 font-semibold whitespace-nowrap active:scale-[0.97] disabled:opacity-50"
     @click.stop="$emit('click')"
   >
     {{ text }}

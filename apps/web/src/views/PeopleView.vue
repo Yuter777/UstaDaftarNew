@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { computed, onMounted, ref } from 'vue';
 import { Plus, Send, UsersRound } from 'lucide-vue-next';
 import type { RoleTag, Worker } from '@usta/core';
@@ -60,34 +61,36 @@ const info = computed(() => {
 
 const formOpen = ref(false);
 function onSaved(w: Worker) {
-  router.push(`/odamlar/${w.id}`);
+  router.push(paths.person(w.id));
 }
 </script>
 
 <template>
   <main class="page pb-[96px] lg:pb-12">
     <header class="flex items-center justify-between pt-6 pb-4">
-      <h1 class="text-[34px] leading-tight font-extrabold tracking-tight">
+      <h1 class="text-34 leading-tight font-extrabold tracking-tight">
         {{ t('people.title') }}
       </h1>
       <button
         type="button"
-        class="inline-flex h-[52px] items-center gap-2 rounded-full bg-ink px-5 text-[18px] font-bold text-white active:scale-[0.97]"
+        class="inline-flex h-[52px] items-center gap-2 rounded-full bg-ink px-5 text-18 font-bold text-white active:scale-[0.97]"
         @click="formOpen = true"
       >
         <Plus :size="22" :stroke-width="2.5" />{{ t('people.add') }}
       </button>
     </header>
 
-    <div class="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
-      <Chip :selected="filter === 'all'" @click="filter = 'all'">
-        {{ t('people.all', { n: counts.all }) }}
-      </Chip>
-      <Chip :selected="filter === 'usta'" @click="filter = 'usta'">
-        {{ t('people.usta', { n: counts.usta }) }}
-      </Chip>
-      <Chip :selected="filter === 'shogird'" @click="filter = 'shogird'">
-        {{ t('people.shogird', { n: counts.shogird }) }}
+    <!-- Filtr: uchta teng tugma, hech qachon gorizontal scroll bo‘lmaydi -->
+    <div class="mb-3 flex gap-1.5 sm:max-w-[520px] sm:gap-2">
+      <Chip
+        v-for="k in ['all', 'usta', 'shogird'] as const"
+        :key="k"
+        fill
+        :selected="filter === k"
+        @click="filter = k"
+      >
+        <span class="truncate">{{ t(`people.${k}`) }}</span>
+        <span class="shrink-0 tabular-nums opacity-60">{{ counts[k] }}</span>
       </Chip>
     </div>
 
@@ -100,28 +103,30 @@ function onSaved(w: Worker) {
       <RouterLink
         v-for="w in list"
         :key="w.id"
-        :to="`/odamlar/${w.id}`"
-        class="card flex min-h-[72px] items-center gap-3 py-2.5 pr-1.5 pl-3 transition-shadow hover:shadow-[0_4px_16px_rgba(28,26,23,0.08)] active:scale-[0.99]"
+        :to="paths.person(w.id)"
+        class="card flex min-h-[72px] items-center gap-2 py-2.5 pr-1 pl-3 min-[400px]:gap-3 transition-shadow hover:shadow-[0_4px_16px_rgba(28,26,23,0.08)] active:scale-[0.99]"
       >
         <Avatar :name="w.name" :role="w.roleTag" :size="44" />
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span class="truncate text-[19px] font-bold">{{ w.name }}</span>
+            <span class="line-clamp-2 text-19 leading-tight font-bold wrap-anywhere">{{
+              w.name
+            }}</span>
             <Tag :role="w.roleTag" />
           </div>
-          <p class="truncate text-[15px] text-muted">{{ info.get(w.id)?.where }}</p>
+          <p class="truncate text-15 text-muted">{{ info.get(w.id)?.where }}</p>
         </div>
         <div class="shrink-0 text-right">
           <template v-if="info.get(w.id)?.kind === 'percent'">
-            <p class="text-[13px] text-muted">
+            <p class="text-13 text-muted">
               {{ t('people.percent', { p: info.get(w.id)?.percent ?? 0 }) }}
             </p>
-            <p class="text-[17px] font-bold text-muted">{{ t('people.afterFinish') }}</p>
+            <p class="text-17 font-bold text-muted">{{ t('people.afterFinish') }}</p>
           </template>
           <template v-else>
-            <p class="text-[13px] text-muted">{{ t('people.remains') }}</p>
+            <p class="text-13 text-muted">{{ t('people.remains') }}</p>
             <p
-              class="text-[19px] font-extrabold tabular-nums"
+              class="text-19 font-extrabold tabular-nums"
               :class="(info.get(w.id)?.remaining ?? 0) > 0 ? 'text-accent' : 'text-muted'"
             >
               {{ f.money(info.get(w.id)?.remaining ?? 0) }}

@@ -1,3 +1,4 @@
+import { paths } from '@/router/paths';
 import type { User } from '@supabase/supabase-js';
 import { i18n } from '@/i18n';
 import { supabase } from '@/lib/supabase';
@@ -137,7 +138,7 @@ export async function signIn(provider: AuthProvider): Promise<Session> {
   }
   // Google: sahifa Google’ga yo‘naltiriladi, qaytgach getSession() sessiyani oladi
   const next = new URLSearchParams(window.location.search).get('next') ?? '/';
-  const redirectTo = `${window.location.origin}/kirish?next=${encodeURIComponent(next)}`;
+  const redirectTo = `${window.location.origin}${paths.login}?next=${encodeURIComponent(next)}`;
   const { error } = await supabase().auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo },
@@ -161,7 +162,7 @@ export async function signOut(): Promise<void> {
  */
 export async function linkGoogle(): Promise<Session> {
   const sb = supabase();
-  const redirectTo = `${window.location.origin}/profil`;
+  const redirectTo = `${window.location.origin}${paths.profile}`;
   if (telegram.isInside) {
     const { data, error } = await sb.auth.linkIdentity({
       provider: 'google',

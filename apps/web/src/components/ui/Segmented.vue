@@ -22,9 +22,7 @@ const model = defineModel<T>({ required: true });
       :aria-selected="model === o.value"
       class="min-w-0 flex-1 truncate rounded-[12px] px-2 font-semibold transition-colors"
       :class="[
-        size === 'sm'
-          ? 'h-[38px] rounded-[9px] text-[15px]'
-          : 'h-[48px] text-[17px] max-[400px]:text-[15px]',
+        size === 'sm' ? 'h-[38px] rounded-[9px] text-15' : 'h-[48px] text-17',
         model === o.value
           ? dark
             ? 'bg-ink text-white'

@@ -31,7 +31,7 @@ function openPicker(e: Event) {
     class="relative block"
     :class="variant === 'field' ? 'field flex items-center justify-between' : 'inline-flex'"
   >
-    <span v-if="variant === 'field'" class="text-[18px] font-medium">{{ text }}</span>
+    <span v-if="variant === 'field'" class="text-18 font-medium">{{ text }}</span>
     <slot v-else :text="text" />
     <Calendar v-if="variant === 'field'" :size="24" :stroke-width="2" class="text-muted" />
     <input

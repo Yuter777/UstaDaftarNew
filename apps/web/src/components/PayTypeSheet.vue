@@ -60,23 +60,20 @@ const hint = (p: PayType) => {
         :aria-pressed="type === p"
         @click="pick(p)"
       >
-        <span class="text-[20px] font-bold">{{ t(`payType.${p}`) }}</span>
-        <span
-          class="text-[17px] font-semibold"
-          :class="type === p ? 'text-accent-text' : 'text-muted'"
-        >
+        <span class="text-20 font-bold">{{ t(`payType.${p}`) }}</span>
+        <span class="text-17 font-semibold" :class="type === p ? 'text-accent-text' : 'text-muted'">
           {{ hint(p) }}
         </span>
       </button>
     </div>
 
-    <p class="mt-5 mb-2 text-[15px] font-semibold text-muted">{{ t('payType.other') }}</p>
+    <p class="mt-5 mb-2 text-15 font-semibold text-muted">{{ t('payType.other') }}</p>
     <div class="grid grid-cols-2 gap-3">
       <button
         v-for="p in ['monthly', 'piece'] as const"
         :key="p"
         type="button"
-        class="h-[54px] rounded-[14px] border-2 text-[18px] font-bold"
+        class="h-[54px] rounded-[14px] border-2 text-18 font-bold"
         :class="type === p ? 'border-accent bg-accent-soft' : 'border-line-strong bg-surface'"
         :aria-pressed="type === p"
         @click="pick(p)"
@@ -87,7 +84,7 @@ const hint = (p: PayType) => {
 
     <div class="mt-5">
       <template v-if="type === 'piece'">
-        <p class="rounded-[12px] bg-bg px-4 py-3 text-[16px] text-muted">
+        <p class="rounded-[12px] bg-bg px-4 py-3 text-16 text-muted">
           {{ t('payType.pieceHint') }}
         </p>
       </template>
@@ -100,7 +97,7 @@ const hint = (p: PayType) => {
             :label="t(`payType.${type}Label`)"
           />
           <span
-            class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[17px] text-muted"
+            class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-17 text-muted"
           >
             {{ type === 'percent' ? '%' : t('common.som') }}
           </span>

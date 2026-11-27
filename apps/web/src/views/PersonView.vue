@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { computed, onMounted, ref, watch } from 'vue';
 import { Link2Off, Send } from 'lucide-vue-next';
 import { settleSite, toUzs, type RoleTag } from '@usta/core';
@@ -88,7 +89,7 @@ async function remove(id: string) {
 <template>
   <main class="page page-narrow pb-10">
     <template v-if="data.status === 'ready' && worker">
-      <TopBar :title="worker.name" back="/odamlar" />
+      <TopBar :title="worker.name" :back="paths.people" />
 
       <section class="card flex flex-col gap-4 p-4">
         <div>
@@ -102,7 +103,7 @@ async function remove(id: string) {
               v-for="r in ['usta', 'shogird'] as const"
               :key="r"
               type="button"
-              class="h-[52px] rounded-[14px] border-2 text-[18px] font-bold"
+              class="h-[52px] rounded-[14px] border-2 text-18 font-bold"
               :class="role === r ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface'"
               :aria-pressed="role === r"
               @click="role = r"
@@ -134,17 +135,19 @@ async function remove(id: string) {
         </BigButton>
       </div>
 
-      <h2 class="mt-6 mb-2 text-[17px] font-bold text-muted">{{ t('person.bySites') }}</h2>
+      <h2 class="mt-6 mb-2 text-17 font-bold text-muted">{{ t('person.bySites') }}</h2>
       <div v-if="bySite.length" class="flex flex-col gap-2">
         <RouterLink
           v-for="{ site, row } in bySite"
           :key="site.id"
-          :to="`/obyekt/${site.id}?tab=pul`"
+          :to="paths.site(site.id, 'money')"
           class="card flex items-center gap-3 p-4"
         >
           <div class="min-w-0 flex-1">
-            <p class="truncate text-[18px] font-bold">{{ site.name }}</p>
-            <p class="text-[15px] text-muted">
+            <p class="line-clamp-2 text-18 leading-tight font-bold wrap-anywhere">
+              {{ site.name }}
+            </p>
+            <p class="text-15 text-muted">
               {{ f.days(row.days, row.overtimeHours) }} ·
               <template v-if="row.earned !== null">
                 {{ t('money.calc', { v: f.money(row.earned) }) }} ·
@@ -154,15 +157,15 @@ async function remove(id: string) {
           </div>
           <div class="shrink-0 text-right">
             <template v-if="row.remaining === null">
-              <p class="text-[13px] text-muted">
+              <p class="text-13 text-muted">
                 {{ t('people.percent', { p: row.percent ?? 0 }) }}
               </p>
-              <p class="text-[16px] font-bold text-muted">{{ t('people.afterFinish') }}</p>
+              <p class="text-16 font-bold text-muted">{{ t('people.afterFinish') }}</p>
             </template>
             <template v-else>
-              <p class="text-[13px] text-muted">{{ t('money.remains') }}</p>
+              <p class="text-13 text-muted">{{ t('money.remains') }}</p>
               <p
-                class="text-[20px] font-extrabold tabular-nums"
+                class="text-20 font-extrabold tabular-nums"
                 :class="row.remaining > 0 ? 'text-accent' : 'text-muted'"
               >
                 {{ f.money(row.remaining) }}
@@ -171,24 +174,24 @@ async function remove(id: string) {
           </div>
         </RouterLink>
       </div>
-      <p v-else class="rounded-[14px] bg-surface py-5 text-center text-[16px] text-muted">
+      <p v-else class="rounded-[14px] bg-surface py-5 text-center text-16 text-muted">
         {{ t('person.noSites') }}
       </p>
 
-      <h2 class="mt-6 mb-2 text-[17px] font-bold text-muted">{{ t('person.history') }}</h2>
+      <h2 class="mt-6 mb-2 text-17 font-bold text-muted">{{ t('person.history') }}</h2>
       <div v-if="history.length" class="flex flex-col gap-2">
         <SwipeRow v-for="p in history" :key="p.id" @remove="remove(p.id)">
           <div class="flex min-h-[56px] items-center gap-3 border border-line px-4 py-2">
             <div class="min-w-0 flex-1">
-              <p class="text-[16px] font-semibold">{{ f.dmy(p.paidAt) }}</p>
-              <p class="truncate text-[14px] text-muted">
+              <p class="text-16 font-semibold">{{ f.dmy(p.paidAt) }}</p>
+              <p class="truncate text-14 text-muted">
                 {{ data.siteById.get(p.objectId)?.name }}
               </p>
             </div>
-            <span class="text-[18px] font-bold tabular-nums">
+            <span class="text-18 font-bold tabular-nums">
               <template v-if="p.money.currency === 'USD'">
                 {{ f.money(p.money.amount, 'USD') }}
-                <span class="block text-right text-[14px] font-medium text-muted">
+                <span class="block text-right text-14 font-medium text-muted">
                   {{ f.money(toUzs(p.money)) }}
                 </span>
               </template>
@@ -196,9 +199,9 @@ async function remove(id: string) {
             </span>
           </div>
         </SwipeRow>
-        <p class="mt-1 text-center text-[14px] text-muted">{{ t('money.swipeHint') }}</p>
+        <p class="mt-1 text-center text-14 text-muted">{{ t('money.swipeHint') }}</p>
       </div>
-      <p v-else class="rounded-[14px] bg-surface py-5 text-center text-[16px] text-muted">
+      <p v-else class="rounded-[14px] bg-surface py-5 text-center text-16 text-muted">
         {{ t('money.noPayments') }}
       </p>
     </template>

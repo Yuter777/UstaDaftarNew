@@ -75,7 +75,7 @@ async function save() {
             v-for="r in ['usta', 'shogird'] as const"
             :key="r"
             type="button"
-            class="h-[54px] rounded-[14px] border-2 text-[18px] font-bold"
+            class="h-[54px] rounded-[14px] border-2 text-18 font-bold"
             :class="role === r ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface'"
             :aria-pressed="role === r"
             @click="role = r"
@@ -92,7 +92,7 @@ async function save() {
             v-for="p in types"
             :key="p"
             type="button"
-            class="h-[48px] rounded-[12px] border-2 text-[15px] font-bold"
+            class="h-[48px] rounded-[12px] border-2 text-15 font-bold"
             :class="
               payType === p ? 'border-accent bg-accent-soft text-accent-text' : 'border-line-strong'
             "
@@ -113,7 +113,7 @@ async function save() {
             :placeholder="t(`payType.${payType}Label`)"
           />
           <span
-            class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[17px] text-muted"
+            class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-17 text-muted"
           >
             {{ payType === 'percent' ? '%' : t('common.som') }}
           </span>

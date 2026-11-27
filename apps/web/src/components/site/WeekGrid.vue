@@ -46,15 +46,15 @@ function tap(m: ObjectWorker, date: string) {
       class="flex h-[50px] flex-col items-center justify-center rounded-[10px] leading-tight"
       :class="d === data.today ? 'bg-accent text-white' : 'text-muted'"
     >
-      <span class="text-[13px] font-semibold">{{ f.weekdayShort(d) }}</span>
-      <span class="text-[18px] font-bold" :class="d === data.today ? '' : 'text-ink/70'">
+      <span class="text-13 font-semibold">{{ f.weekdayShort(d) }}</span>
+      <span class="text-18 font-bold" :class="d === data.today ? '' : 'text-ink/70'">
         {{ Number(d.slice(8)) }}
       </span>
     </div>
 
     <template v-for="m in members" :key="m.workerId">
       <div class="flex min-w-0 flex-col justify-center">
-        <span class="truncate text-[17px] leading-tight font-bold">
+        <span class="truncate text-17 leading-tight font-bold">
           {{ data.workerById.get(m.workerId)?.name }}
         </span>
         <Tag

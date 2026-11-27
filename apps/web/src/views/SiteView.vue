@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { computed, onMounted, ref } from 'vue';
 import { Flag, Plus } from 'lucide-vue-next';
 import { isArchived } from '@usta/core';
@@ -31,9 +32,9 @@ onMounted(() => data.load());
 
 const site = computed(() => data.siteById.get(props.id));
 
-const tab = computed<'att' | 'pul'>({
-  get: () => (route.query.tab === 'pul' ? 'pul' : 'att'),
-  set: (v) => router.replace({ query: v === 'pul' ? { tab: 'pul' } : {} }),
+const tab = computed<'att' | 'money'>({
+  get: () => (route.query.tab === 'money' ? 'money' : 'att'),
+  set: (v) => router.replace({ query: v === 'money' ? { tab: 'money' } : {} }),
 });
 
 const canReopen = computed(
@@ -60,11 +61,11 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
         v-if="site.status === 'finished'"
         class="mb-3 flex items-center justify-between gap-3 rounded-[14px] bg-chip px-4 py-2.5"
       >
-        <span class="text-[16px] font-bold">{{ t('site.finished') }}</span>
+        <span class="text-16 font-bold">{{ t('site.finished') }}</span>
         <button
           v-if="canReopen"
           type="button"
-          class="h-[40px] rounded-[10px] bg-surface px-3 text-[15px] font-bold"
+          class="h-[40px] rounded-[10px] bg-surface px-3 text-15 font-bold"
           @click="reopen"
         >
           {{ t('site.reopen') }}
@@ -75,7 +76,7 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
         v-model="tab"
         :options="[
           { value: 'att', label: t('site.tabAttendance') },
-          { value: 'pul', label: t('site.tabMoney') },
+          { value: 'money', label: t('site.tabMoney') },
         ]"
         class="mb-4"
       />
@@ -88,7 +89,7 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
       >
         <div class="bar page-mid flex gap-3">
           <template v-if="tab === 'att'">
-            <BigButton variant="dark" @click="router.push(`/obyekt/${site.id}/tugatish`)">
+            <BigButton variant="dark" @click="router.push(paths.siteFinish(site.id))">
               <Flag :size="22" :stroke-width="2.25" />{{ t('site.finish') }}
             </BigButton>
             <button

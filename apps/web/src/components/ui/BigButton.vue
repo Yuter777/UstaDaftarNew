@@ -19,9 +19,9 @@ withDefaults(
     :class="[
       block ? 'w-full' : '',
       {
-        'h-[58px] rounded-[16px] px-6 text-[19px]': size === 'lg',
-        'h-[48px] rounded-[12px] px-5 text-[17px]': size === 'md',
-        'h-[44px] rounded-[10px] px-4 text-[15px]': size === 'sm',
+        'h-[58px] rounded-[16px] px-6 text-19': size === 'lg',
+        'h-[48px] rounded-[12px] px-5 text-17': size === 'md',
+        'h-[44px] rounded-[10px] px-4 text-15': size === 'sm',
       },
       {
         'bg-accent text-white': variant === 'primary',

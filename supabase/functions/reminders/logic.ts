@@ -43,7 +43,7 @@ export function buildMessages(kind: Kind, rows: TargetRow[]): Message[] {
       userId: first.user_id,
       telegramId: Number(first.telegram_id),
       text,
-      path: list.length === 1 ? `/obyekt/${first.site_id}` : '/',
+      path: list.length === 1 ? `/sites/${first.site_id}` : '/',
     };
   });
 }

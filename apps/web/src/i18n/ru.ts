@@ -222,9 +222,9 @@ export default {
   people: {
     title: 'Люди',
     add: 'Человек',
-    all: 'Все · {n}',
-    usta: 'Уста · {n}',
-    shogird: 'Шогирд · {n}',
+    all: 'Все',
+    usta: 'Уста',
+    shogird: 'Шогирд',
     free: 'Сегодня свободен',
     percent: 'Процент {p}%',
     afterFinish: 'после окончания',

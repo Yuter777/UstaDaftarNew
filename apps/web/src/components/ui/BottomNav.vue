@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { House, UserRound, UsersRound } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -8,22 +9,22 @@ const route = useRoute();
 
 const items = [
   {
-    to: '/',
+    to: paths.home,
     key: 'nav.objects',
     icon: House,
-    match: (p: string) => p === '/' || p.startsWith('/obyekt'),
+    match: (p: string) => p === paths.home || p.startsWith(paths.sitePrefix),
   },
   {
-    to: '/odamlar',
+    to: paths.people,
     key: 'nav.people',
     icon: UsersRound,
-    match: (p: string) => p.startsWith('/odamlar'),
+    match: (p: string) => p.startsWith(paths.people),
   },
   {
-    to: '/profil',
+    to: paths.profile,
     key: 'nav.profile',
     icon: UserRound,
-    match: (p: string) => p.startsWith('/profil') || p.startsWith('/arxiv'),
+    match: (p: string) => p.startsWith(paths.profile) || p.startsWith(paths.archive),
   },
 ];
 </script>
@@ -38,7 +39,7 @@ const items = [
         v-for="it in items"
         :key="it.to"
         :to="it.to"
-        class="flex h-[64px] flex-col items-center justify-center gap-1 text-[13px] font-semibold"
+        class="flex h-[64px] flex-col items-center justify-center gap-1 text-13 font-semibold"
         :class="it.match(route.path) ? 'text-accent' : 'text-muted'"
         :aria-current="it.match(route.path) ? 'page' : undefined"
       >

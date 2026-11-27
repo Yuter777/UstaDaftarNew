@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { computed, onMounted } from 'vue';
 import { Building2, Plus } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
@@ -58,14 +59,14 @@ const initials = computed(() => {
   <main class="page pb-[170px] lg:pb-12">
     <header class="flex items-start justify-between pt-6 pb-4">
       <div>
-        <p class="text-[16px] font-medium text-muted">{{ f.longDate(data.today) }}</p>
-        <h1 class="text-[34px] leading-tight font-extrabold tracking-tight">
+        <p class="text-16 font-medium text-muted">{{ f.longDate(data.today) }}</p>
+        <h1 class="text-34 leading-tight font-extrabold tracking-tight">
           {{ t('objects.title') }}
         </h1>
       </div>
       <RouterLink
-        to="/profil"
-        class="flex size-12 items-center justify-center rounded-full bg-ink text-[17px] font-bold text-white lg:hidden"
+        :to="paths.profile"
+        class="flex size-12 items-center justify-center rounded-full bg-ink text-17 font-bold text-white lg:hidden"
         :aria-label="t('nav.profile')"
       >
         {{ initials }}
@@ -74,30 +75,30 @@ const initials = computed(() => {
 
     <div v-if="data.status === 'ready'" class="mb-5 hidden grid-cols-4 gap-3 lg:grid">
       <div class="card p-4">
-        <p class="text-[14px] font-semibold text-muted">{{ t('objects.statActive') }}</p>
-        <p class="mt-1 text-[28px] font-extrabold tabular-nums">{{ stats.active }}</p>
+        <p class="text-14 font-semibold text-muted">{{ t('objects.statActive') }}</p>
+        <p class="mt-1 text-28 font-extrabold tabular-nums">{{ stats.active }}</p>
       </div>
       <div class="card p-4">
-        <p class="text-[14px] font-semibold text-muted">{{ t('objects.statUnmarked') }}</p>
+        <p class="text-14 font-semibold text-muted">{{ t('objects.statUnmarked') }}</p>
         <p
-          class="mt-1 text-[28px] font-extrabold tabular-nums"
+          class="mt-1 text-28 font-extrabold tabular-nums"
           :class="stats.unmarked > 0 ? 'text-half-text' : 'text-ok'"
         >
           {{ stats.unmarked }}
         </p>
       </div>
       <div class="card p-4">
-        <p class="text-[14px] font-semibold text-muted">{{ t('objects.statDebt') }}</p>
+        <p class="text-14 font-semibold text-muted">{{ t('objects.statDebt') }}</p>
         <p
-          class="mt-1 truncate text-[28px] font-extrabold tabular-nums"
+          class="mt-1 truncate text-28 font-extrabold tabular-nums"
           :class="stats.debt > 0 ? 'text-accent-text' : ''"
         >
           {{ f.compact(stats.debt) }}
         </p>
       </div>
       <div class="card p-4">
-        <p class="text-[14px] font-semibold text-muted">{{ t('objects.statPeople') }}</p>
-        <p class="mt-1 text-[28px] font-extrabold tabular-nums">{{ stats.people }}</p>
+        <p class="text-14 font-semibold text-muted">{{ t('objects.statPeople') }}</p>
+        <p class="mt-1 text-28 font-extrabold tabular-nums">{{ stats.people }}</p>
       </div>
     </div>
 
@@ -123,7 +124,7 @@ const initials = computed(() => {
           :title="t('objects.emptyActive')"
           :text="t('objects.emptyActiveText')"
         >
-          <BigButton @click="router.push('/obyekt/yangi')">
+          <BigButton @click="router.push(paths.siteNew)">
             <Plus :size="22" :stroke-width="2.5" />{{ t('objects.newSite') }}
           </BigButton>
         </EmptyState>
@@ -137,8 +138,8 @@ const initials = computed(() => {
 
     <RouterLink
       v-if="data.status === 'ready' && !(list.length === 0 && tab === 'active')"
-      to="/obyekt/yangi"
-      class="fixed right-[max(16px,calc(50vw-224px))] sm:right-[max(24px,calc(50vw-356px))] lg:hidden bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 inline-flex h-[60px] items-center gap-2 rounded-full bg-ink pr-6 pl-5 text-[19px] font-bold text-white shadow-[0_8px_24px_rgba(28,26,23,0.28)] active:scale-[0.97]"
+      :to="paths.siteNew"
+      class="fixed right-[max(16px,calc(50vw-224px))] sm:right-[max(24px,calc(50vw-356px))] lg:hidden bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 inline-flex h-[60px] items-center gap-2 rounded-full bg-ink pr-6 pl-5 text-19 font-bold text-white shadow-[0_8px_24px_rgba(28,26,23,0.28)] active:scale-[0.97]"
     >
       <Plus :size="24" :stroke-width="2.5" />
       {{ t('objects.newSite') }}

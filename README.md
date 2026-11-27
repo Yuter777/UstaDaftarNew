@@ -14,7 +14,7 @@ supabase/
     auth-telegram/     Telegram initData / Login Widget → Supabase sessiya
     bot/               Telegram bot webhook (grammY)
     fx-rate/           Markaziy bank USD kursi (fx_rates keshi bilan)
-    public-report/     /h/:token uchun ommaviy hisobot (faqat o‘qish, 30 so‘rov/daqiqa/IP)
+    public-report/     /share/:token uchun ommaviy hisobot (faqat o‘qish, 30 so‘rov/daqiqa/IP)
     reminders/         pg_cron chaqiradi: 18:00 davomat, 09:00 mijoz va’dasi
 scripts/               bot sozlash (buyruqlar, menyu tugmasi, webhook)
 design/ docs/          dizayn rasmlari, promptlar, qo‘lda qilinadigan ishlar
@@ -36,6 +36,28 @@ pnpm gen:types        # Supabase tiplari → apps/web/src/data/database.generate
 pnpm bot:setup        # bot buyruqlari, menyu tugmasi, webhook (pastga qarang)
 ```
 
+## Yo‘llar (URL)
+
+Hammasi bitta joyda: `apps/web/src/router/paths.ts`.
+
+| Yo‘l                        | Sahifa                              |
+| --------------------------- | ----------------------------------- |
+| `/`                         | Obyektlar                           |
+| `/sites/new`                | Yangi obyekt                        |
+| `/sites/:id` (`?tab=money`) | Obyekt: davomat / pul               |
+| `/sites/:id/finish`         | Ish tugadi                          |
+| `/people`, `/people/:id`    | Odamlar, odam sahifasi              |
+| `/profile`, `/archive`      | Profil, arxiv                       |
+| `/share/:token`             | Shogirdga yuborilgan link (ommaviy) |
+| `/login`                    | Kirish                              |
+| `/privacy.html`             | Maxfiylik siyosati (statik)         |
+
+## Shriftlar (responsiv)
+
+Shrift o‘lchamlari fluid: `text-18` = dizayndagi 18px, 430px va kengroq ekranda aynan shu,
+torroq telefonda ekranga mos kichrayadi (`apps/web/src/styles/tokens.css`, `--fs-*`).
+Qat’iy `text-[18px]` ishlatmang.
+
 ## Ma’lumot manbasi
 
 `apps/web/.env.local` da `VITE_DATA_SOURCE=mock|supabase` (namuna: `apps/web/.env.example`).
@@ -43,7 +65,7 @@ pnpm bot:setup        # bot buyruqlari, menyu tugmasi, webhook (pastga qarang)
 ### Mock rejim (backendsiz)
 
 - Ma’lumotlar brauzer `localStorage`’ida, bo‘sh holatdan boshlanadi. Tozalash: konsolda `localStorage.clear()`.
-- Telegramdan tashqarida `/kirish` ochiladi — istalgan tugma bilan kiriladi. USD kursi qat’iy `11 980`.
+- Telegramdan tashqarida `/login` ochiladi — istalgan tugma bilan kiriladi. USD kursi qat’iy `11 980`.
 
 ### Supabase rejim
 
@@ -119,7 +141,7 @@ CRON_SECRET=...
    select vault.create_secret('<CRON_SECRET bilan bir xil>', 'cron_secret');
    ```
 5. **Vercel:** repo import, Root directory `apps/web`, env o‘zgaruvchilar (yuqorida). `vercel.json`
-   SPA yo‘llarini (`/h/:token` va h.k.) `index.html` ga yo‘naltiradi.
+   SPA yo‘llarini (`/share/:token` va h.k.) `index.html` ga yo‘naltiradi.
 6. **Bot:**
    ```sh
    BOT_TOKEN=... WEB_APP_URL=https://ustadaftar.uz \

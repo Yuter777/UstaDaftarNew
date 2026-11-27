@@ -1,3 +1,4 @@
+import { paths } from '@/router/paths';
 import { telegram } from './telegram';
 
 export type ShareResult = 'telegram' | 'native' | 'copied' | 'failed';
@@ -28,5 +29,5 @@ export async function shareLink(url: string, text: string): Promise<ShareResult>
 }
 
 export function sharedUrl(token: string): string {
-  return `${window.location.origin}/h/${token}`;
+  return `${window.location.origin}${paths.share(token)}`;
 }

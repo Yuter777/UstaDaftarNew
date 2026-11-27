@@ -52,7 +52,7 @@ const totalUzs = computed(() =>
           v-model="area"
           decimals
           :label="t('finish.area')"
-          input-class="field !bg-bg text-[22px] !font-bold"
+          input-class="field !bg-bg text-22 !font-bold"
         />
       </div>
       <XIcon :size="22" :stroke-width="3" class="mb-4" />
@@ -62,7 +62,7 @@ const totalUzs = computed(() =>
           v-model="price"
           :decimals="currency === 'USD'"
           :label="t('finish.price')"
-          input-class="field !bg-bg text-[22px] !font-bold"
+          input-class="field !bg-bg text-22 !font-bold"
         />
       </div>
     </div>
@@ -71,7 +71,7 @@ const totalUzs = computed(() =>
         v-model="sum"
         :decimals="currency === 'USD'"
         :label="t('finish.total')"
-        input-class="field !bg-bg text-[22px] !font-bold"
+        input-class="field !bg-bg text-22 !font-bold"
       />
     </div>
 
@@ -83,8 +83,8 @@ const totalUzs = computed(() =>
     />
 
     <div class="flex items-center justify-between border-t border-line pt-3">
-      <span class="text-[18px] font-bold">{{ t('finish.sum') }}</span>
-      <span class="text-[30px] font-extrabold tabular-nums">
+      <span class="text-18 font-bold">{{ t('finish.sum') }}</span>
+      <span class="text-30 font-extrabold tabular-nums">
         <template v-if="currency === 'USD'">{{ f.money(total, 'USD') }}</template>
         <template v-else>{{ f.money(totalUzs) }}</template>
       </span>

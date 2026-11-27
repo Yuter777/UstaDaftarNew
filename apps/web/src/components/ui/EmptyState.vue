@@ -12,8 +12,8 @@ defineProps<{ icon?: Component; title: string; text?: string }>();
     >
       <component :is="icon" :size="30" :stroke-width="2" />
     </div>
-    <p class="text-[19px] font-bold">{{ title }}</p>
-    <p v-if="text" class="mt-1 text-[16px] text-muted">{{ text }}</p>
+    <p class="text-19 font-bold">{{ title }}</p>
+    <p v-if="text" class="mt-1 text-16 text-muted">{{ text }}</p>
     <div v-if="$slots.default" class="mt-5 w-full max-w-[280px]">
       <slot />
     </div>

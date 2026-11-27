@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { Check, ChevronDown, Plus } from 'lucide-vue-next';
 import type { PayType, Worker } from '@usta/core';
@@ -99,7 +100,7 @@ async function submit() {
     clientPhone: clientPhone.value,
   });
   saving.value = false;
-  if (id) router.replace(`/obyekt/${id}`);
+  if (id) router.replace(paths.site(id));
 }
 </script>
 
@@ -119,7 +120,7 @@ async function submit() {
           autocomplete="off"
           enterkeyhint="done"
         />
-        <p v-if="nameError" class="mt-1.5 text-[15px] font-semibold text-accent-text">
+        <p v-if="nameError" class="mt-1.5 text-15 font-semibold text-accent-text">
           {{ t('newSite.needName') }}
         </p>
       </div>
@@ -131,8 +132,8 @@ async function submit() {
 
       <section>
         <div class="mb-2 flex items-baseline justify-between">
-          <h2 class="text-[21px] font-extrabold">{{ t('newSite.who') }}</h2>
-          <span class="text-[16px] font-semibold text-muted">
+          <h2 class="text-21 font-extrabold">{{ t('newSite.who') }}</h2>
+          <span class="text-16 font-semibold text-muted">
             {{ t('common.people', { n: selectedCount }) }}
           </span>
         </div>
@@ -161,7 +162,9 @@ async function submit() {
               <Check v-if="sel[w.id]?.selected" :size="22" :stroke-width="3" />
             </button>
             <div class="min-w-0 flex-1">
-              <p class="truncate text-[19px] leading-tight font-bold">{{ w.name }}</p>
+              <p class="line-clamp-2 text-19 leading-tight font-bold wrap-anywhere">
+                {{ w.name }}
+              </p>
               <Tag :role="w.roleTag" class="mt-1" />
             </div>
             <PayChip
@@ -171,19 +174,19 @@ async function submit() {
               @click="openPay(w)"
             />
           </div>
-          <p v-if="data.workers.length === 0" class="py-3 text-center text-[16px] text-muted">
+          <p v-if="data.workers.length === 0" class="py-3 text-center text-16 text-muted">
             {{ t('newSite.noPeople') }}
           </p>
           <BigButton variant="dashed" size="md" @click="personOpen = true">
             <Plus :size="22" :stroke-width="2.5" />{{ t('newSite.newPerson') }}
           </BigButton>
         </div>
-        <p v-if="peopleError" class="mt-2 text-[15px] font-semibold text-accent-text">
+        <p v-if="peopleError" class="mt-2 text-15 font-semibold text-accent-text">
           {{ t('newSite.needOne') }}
         </p>
         <p
           v-if="percentSum > 100"
-          class="mt-2 rounded-[12px] bg-half-bg px-3 py-2 text-[15px] font-semibold text-half-text"
+          class="mt-2 rounded-[12px] bg-half-bg px-3 py-2 text-15 font-semibold text-half-text"
         >
           {{ t('newSite.percentOver', { n: percentSum }) }}
         </p>
@@ -192,7 +195,7 @@ async function submit() {
       <section class="card overflow-hidden">
         <button
           type="button"
-          class="flex h-[56px] w-full items-center justify-between px-4 text-[18px] font-bold"
+          class="flex h-[56px] w-full items-center justify-between px-4 text-18 font-bold"
           :aria-expanded="showClient"
           @click="showClient = !showClient"
         >

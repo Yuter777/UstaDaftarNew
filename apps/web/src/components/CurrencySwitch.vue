@@ -18,7 +18,7 @@ const opts: { v: Currency; key: string }[] = [
       type="button"
       role="radio"
       :aria-checked="model === o.v"
-      class="h-[40px] min-w-[52px] rounded-[9px] px-3 text-[17px] font-bold"
+      class="h-[40px] min-w-[52px] rounded-[9px] px-3 text-17 font-bold"
       :class="model === o.v ? 'bg-accent text-white' : 'text-muted'"
       @click="model = o.v"
     >

@@ -34,14 +34,11 @@ function apply() {
   <div class="rounded-[14px] bg-bg px-4 py-3">
     <div v-if="!editing" class="flex items-center gap-3">
       <div class="min-w-0 flex-1">
-        <p class="text-[17px] font-bold">1 $ = {{ f.money(rate) }} {{ t('common.som') }}</p>
-        <p
-          v-if="source !== 'manual' && fx.stale"
-          class="text-[14px] font-semibold text-accent-text"
-        >
+        <p class="text-17 font-bold">1 $ = {{ f.money(rate) }} {{ t('common.som') }}</p>
+        <p v-if="source !== 'manual' && fx.stale" class="text-14 font-semibold text-accent-text">
           {{ t('fx.stale') }}
         </p>
-        <p class="text-[14px] text-muted">
+        <p class="text-14 text-muted">
           {{ source === 'manual' ? t('fx.manual') : t('fx.cbuToday') }}
           <template v-if="props.usdAmount > 0">
             ·
@@ -53,18 +50,18 @@ function apply() {
       </div>
       <button
         type="button"
-        class="h-[44px] rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] font-semibold"
+        class="h-[44px] rounded-[10px] border border-line-strong bg-surface px-3 text-15 font-semibold"
         @click="startEdit"
       >
         {{ t('fx.change') }}
       </button>
     </div>
     <div v-else class="flex items-center gap-2">
-      <span class="text-[17px] font-bold whitespace-nowrap">1 $ =</span>
+      <span class="text-17 font-bold whitespace-nowrap">1 $ =</span>
       <NumberInput v-model="draft" input-class="field !min-h-[44px]" :label="t('fx.rate')" />
       <button
         type="button"
-        class="h-[44px] shrink-0 rounded-[10px] bg-ink px-4 text-[15px] font-bold text-white"
+        class="h-[44px] shrink-0 rounded-[10px] bg-ink px-4 text-15 font-bold text-white"
         @click="apply"
       >
         OK

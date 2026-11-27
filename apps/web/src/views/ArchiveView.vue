@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { onMounted } from 'vue';
 import { Archive, ChevronRight } from 'lucide-vue-next';
 import { siteTotalUzs } from '@usta/core';
@@ -18,18 +19,18 @@ onMounted(() => data.load());
 
 <template>
   <main class="page page-narrow pb-8">
-    <TopBar :title="t('archive.title')" back="/profil" />
+    <TopBar :title="t('archive.title')" :back="paths.profile" />
     <Skeleton v-if="data.status !== 'ready'" :h="80" />
     <div v-else-if="data.archivedSites.length" class="flex flex-col gap-2">
       <RouterLink
         v-for="s in data.archivedSites"
         :key="s.id"
-        :to="`/obyekt/${s.id}?tab=pul`"
+        :to="paths.site(s.id, 'money')"
         class="card flex items-center gap-3 p-4 active:scale-[0.99]"
       >
         <div class="min-w-0 flex-1">
-          <p class="truncate text-[19px] font-bold">{{ s.name }}</p>
-          <p class="text-[15px] text-muted">
+          <p class="truncate text-19 font-bold">{{ s.name }}</p>
+          <p class="text-15 text-muted">
             {{ f.dm(s.startDate) }} → {{ s.endDate ? f.dmy(s.endDate) : '' }}
             <template v-if="siteTotalUzs(s)"> · {{ f.compact(siteTotalUzs(s) ?? 0) }}</template>
           </p>

@@ -49,7 +49,7 @@ onBeforeUnmount(() => {
         <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong sm:hidden" />
         <div v-if="title || $slots.header" class="mb-4 flex items-center gap-3">
           <slot name="header">
-            <h2 class="flex-1 text-[22px] leading-tight font-extrabold">{{ title }}</h2>
+            <h2 class="flex-1 text-22 leading-tight font-extrabold">{{ title }}</h2>
           </slot>
           <button
             v-if="closable"

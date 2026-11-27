@@ -104,7 +104,7 @@ async function add() {
         <Chip v-for="w in candidates" :key="w.id" :selected="workerId === w.id" @click="pick(w.id)">
           {{ w.name }}
         </Chip>
-        <p v-if="candidates.length === 0" class="text-[16px] text-muted">
+        <p v-if="candidates.length === 0" class="text-16 text-muted">
           {{ t('people.empty') }}
         </p>
       </div>
@@ -121,7 +121,7 @@ async function add() {
               v-for="r in ['usta', 'shogird'] as const"
               :key="r"
               type="button"
-              class="h-[54px] rounded-[14px] border-2 text-[18px] font-bold"
+              class="h-[54px] rounded-[14px] border-2 text-18 font-bold"
               :class="role === r ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface'"
               :aria-pressed="role === r"
               @click="role = r"

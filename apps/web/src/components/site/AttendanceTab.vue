@@ -76,7 +76,7 @@ const helperOpen = ref(false);
         >
           <ChevronLeft :size="26" :stroke-width="2.5" />
         </button>
-        <span class="min-w-0 flex-1 truncate text-center text-[18px] font-bold tracking-tight">
+        <span class="min-w-0 flex-1 truncate text-center text-18 font-bold tracking-tight">
           {{ title }}
         </span>
         <button
@@ -100,7 +100,7 @@ const helperOpen = ref(false);
       />
     </div>
 
-    <p v-if="members.length === 0" class="py-6 text-center text-[16px] text-muted">
+    <p v-if="members.length === 0" class="py-6 text-center text-16 text-muted">
       {{ t('site.noMembers') }}
     </p>
     <template v-else>
@@ -108,7 +108,7 @@ const helperOpen = ref(false);
       <MonthGrid v-else :site="site" :anchor="anchor" :members="members" />
     </template>
 
-    <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px] font-medium text-muted">
+    <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-14 font-medium text-muted">
       <span>✓ {{ t('site.legendFull') }}</span>
       <span>½ {{ t('site.legendHalf') }}</span>
       <span>✕ {{ t('site.legendAbsent') }}</span>
@@ -116,13 +116,13 @@ const helperOpen = ref(false);
     </div>
 
     <section v-if="showLate && lateMembers.length" class="card mt-4 p-4">
-      <h3 class="mb-3 text-[18px] font-bold">{{ t('site.lateToday') }}</h3>
+      <h3 class="mb-3 text-18 font-bold">{{ t('site.lateToday') }}</h3>
       <div class="flex flex-wrap gap-2">
         <button
           v-for="m in lateMembers"
           :key="m.workerId"
           type="button"
-          class="h-[48px] rounded-[14px] border px-4 text-[17px] font-semibold transition-colors active:scale-[0.97]"
+          class="h-[48px] rounded-[14px] border px-4 text-17 font-semibold transition-colors active:scale-[0.97]"
           :class="
             overtime(m.workerId) > 0
               ? 'border-ink bg-ink text-white'

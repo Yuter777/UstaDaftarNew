@@ -1,4 +1,4 @@
-// public-report — ulashilgan link (/h/:token) uchun ommaviy hisobot. Faqat o‘qish.
+// public-report — ulashilgan link (/share/:token) uchun ommaviy hisobot. Faqat o‘qish.
 // GET ?token=...  yoki  POST { token }  → SharedView | 404
 // Faqat shu odamga tegishli maydonlar qaytariladi (boshqa odamlarning ismi va puli chiqmaydi).
 import { admin } from '../_shared/admin.ts';

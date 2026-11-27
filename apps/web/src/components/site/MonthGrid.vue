@@ -59,7 +59,7 @@ const btns: { st: DayStatus; cls: string }[] = [
 <template>
   <div>
     <div class="mb-1 grid grid-cols-7 gap-1">
-      <span v-for="i in 7" :key="i" class="py-1 text-center text-[13px] font-semibold text-muted">
+      <span v-for="i in 7" :key="i" class="py-1 text-center text-13 font-semibold text-muted">
         {{ f.weekdayShortByIndex(i - 1) }}
       </span>
     </div>
@@ -79,10 +79,10 @@ const btns: { st: DayStatus; cls: string }[] = [
           :aria-label="`${f.dm(d)}: ${t('site.presentCount', { n: stats(d).present })}`"
           @click="openDay(d)"
         >
-          <span class="text-[16px] font-bold">{{ Number(d.slice(8)) }}</span>
+          <span class="text-16 font-bold">{{ Number(d.slice(8)) }}</span>
           <span
             v-if="!disabled(d) && stats(d).marked > 0"
-            class="mt-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold"
+            class="mt-1 rounded-full px-1.5 py-0.5 text-11 font-bold"
             :class="stats(d).present > 0 ? 'bg-ok text-white' : 'bg-absent-bg text-absent-text'"
           >
             {{ stats(d).present }}
@@ -100,7 +100,7 @@ const btns: { st: DayStatus; cls: string }[] = [
           class="flex items-center gap-3 rounded-[14px] bg-bg py-2 pr-2 pl-3"
         >
           <div class="min-w-0 flex-1">
-            <p class="truncate text-[18px] font-bold">
+            <p class="truncate text-18 font-bold">
               {{ data.workerById.get(m.workerId)?.name }}
             </p>
             <Tag :role="data.workerById.get(m.workerId)?.roleTag ?? 'shogird'" />
@@ -116,7 +116,7 @@ const btns: { st: DayStatus; cls: string }[] = [
             @click="set(m, b.st)"
           >
             <Check v-if="b.st === 'full'" :size="26" :stroke-width="3" />
-            <span v-else-if="b.st === 'half'" class="text-[22px] font-extrabold">½</span>
+            <span v-else-if="b.st === 'half'" class="text-22 font-extrabold">½</span>
             <X v-else :size="24" :stroke-width="2.25" />
           </button>
         </div>

@@ -16,7 +16,7 @@ Deno.test('davomat: bitta obyekt → obyekt sahifasi', () => {
       userId: 'u1',
       telegramId: 1,
       text: 'Bugun Yunusobod, 4-kvartal davomati belgilanmagan',
-      path: '/obyekt/s1',
+      path: '/sites/s1',
     },
   ]);
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { onMounted, ref } from 'vue';
 import { Send } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
@@ -47,19 +48,19 @@ async function signIn(p: AuthProvider) {
   <main class="page page-narrow flex flex-col justify-center pb-10">
     <div class="flex flex-col items-center text-center sm:mx-auto sm:w-full sm:max-w-[440px]">
       <img src="/favicon.svg" alt="" width="84" height="84" class="rounded-[22px]" />
-      <h1 class="mt-5 text-[34px] font-extrabold tracking-tight">{{ t('app.name') }}</h1>
-      <p class="mt-1 text-[17px] text-muted">{{ t('login.tagline') }}</p>
+      <h1 class="mt-5 text-34 font-extrabold tracking-tight">{{ t('app.name') }}</h1>
+      <p class="mt-1 text-17 text-muted">{{ t('login.tagline') }}</p>
     </div>
     <div class="mt-10 flex flex-col gap-3 sm:mx-auto sm:w-full sm:max-w-[440px]">
       <BigButton :disabled="busy" @click="signIn('telegram')">
         <Send :size="22" :stroke-width="2.25" />{{ t('login.telegram') }}
       </BigButton>
       <BigButton variant="secondary" :disabled="busy" @click="signIn('google')">
-        <span class="text-[20px] font-extrabold">G</span>{{ t('login.google') }}
+        <span class="text-20 font-extrabold">G</span>{{ t('login.google') }}
       </BigButton>
       <a
-        href="/maxfiylik.html"
-        class="mx-auto mt-2 inline-flex min-h-[44px] items-center px-3 text-[15px] text-muted underline underline-offset-4"
+        :href="paths.privacy"
+        class="mx-auto mt-2 inline-flex min-h-[44px] items-center px-3 text-15 text-muted underline underline-offset-4"
         >{{ t('login.privacy') }}</a
       >
     </div>

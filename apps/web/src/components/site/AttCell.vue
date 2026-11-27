@@ -33,12 +33,12 @@ defineEmits<{ tap: [] }>();
     @click="$emit('tap')"
   >
     <Check v-if="status === 'full'" :size="24" :stroke-width="3" />
-    <span v-else-if="status === 'half'" class="text-[19px] font-extrabold">½</span>
+    <span v-else-if="status === 'half'" class="text-19 font-extrabold">½</span>
     <X v-else-if="status === 'absent'" :size="22" :stroke-width="2.25" />
-    <span v-else-if="dash && !disabled" class="text-[20px] font-bold">–</span>
+    <span v-else-if="dash && !disabled" class="text-20 font-bold">–</span>
     <span
       v-if="overtime && overtime > 0"
-      class="absolute -top-2 -right-1.5 rounded-full bg-ink px-1.5 py-0.5 text-[11px] leading-none font-bold text-white"
+      class="absolute -top-2 -right-1.5 rounded-full bg-ink px-1.5 py-0.5 text-11 leading-none font-bold text-white"
     >
       +{{ overtime }}
     </span>

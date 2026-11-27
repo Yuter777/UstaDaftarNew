@@ -144,7 +144,7 @@ async function save() {
           v-for="d in ['out', 'in'] as const"
           :key="d"
           type="button"
-          class="h-[48px] min-w-0 flex-1 truncate rounded-[12px] px-1 text-[16px] tracking-tight max-[380px]:text-[14px] font-bold"
+          class="h-[48px] min-w-0 flex-1 truncate rounded-[12px] px-1 text-16 tracking-tight font-bold"
           :class="direction === d ? 'bg-ink text-white' : 'text-muted'"
           :aria-pressed="direction === d"
           @click="direction = d"
@@ -166,7 +166,7 @@ async function save() {
             {{ data.workerById.get(m.workerId)?.name }}
           </Chip>
         </div>
-        <p v-if="tried && !workerId" class="mt-2 text-[15px] font-semibold text-accent-text">
+        <p v-if="tried && !workerId" class="mt-2 text-15 font-semibold text-accent-text">
           {{ t('pay.pickWorker') }}
         </p>
       </div>
@@ -174,8 +174,8 @@ async function save() {
         v-else-if="settlement?.clientDebt !== null && settlement?.clientDebt !== undefined"
         class="flex items-center justify-between rounded-[14px] bg-bg px-4 py-3"
       >
-        <span class="text-[17px] font-semibold text-muted">{{ t('pay.clientDebt') }}</span>
-        <span class="text-[19px] font-bold">{{ f.money(settlement.clientDebt) }}</span>
+        <span class="text-17 font-semibold text-muted">{{ t('pay.clientDebt') }}</span>
+        <span class="text-19 font-bold">{{ f.money(settlement.clientDebt) }}</span>
       </div>
 
       <div
@@ -185,7 +185,7 @@ async function save() {
           v-model="amount"
           :decimals="currency === 'USD'"
           :label="t('pay.amount')"
-          input-class="min-w-0 flex-1 bg-transparent text-[30px] font-extrabold outline-none placeholder:text-line-strong"
+          input-class="min-w-0 flex-1 bg-transparent text-30 font-extrabold outline-none placeholder:text-line-strong"
         />
         <CurrencySwitch v-model="currency" />
       </div>
@@ -195,14 +195,14 @@ async function save() {
           v-for="q in quick"
           :key="q.n"
           type="button"
-          class="h-[48px] rounded-[12px] border border-line-strong bg-bg text-[16px] font-semibold active:scale-[0.97]"
+          class="h-[48px] rounded-[12px] border border-line-strong bg-bg text-16 font-semibold active:scale-[0.97]"
           @click="add(q.n)"
         >
           {{ q.label }}
         </button>
         <button
           type="button"
-          class="h-[48px] w-[52px] rounded-[12px] border border-line-strong bg-bg text-[17px] font-bold"
+          class="h-[48px] w-[52px] rounded-[12px] border border-line-strong bg-bg text-17 font-bold"
           aria-label="C"
           @click="amount = null"
         >
@@ -218,10 +218,10 @@ async function save() {
       />
 
       <div class="flex items-center justify-between gap-3 px-1">
-        <span v-if="preview" class="text-[16px] font-semibold text-muted">
+        <span v-if="preview" class="text-16 font-semibold text-muted">
           {{ preview.label }}
         </span>
-        <span v-if="preview" class="text-[18px] font-bold whitespace-nowrap tabular-nums">
+        <span v-if="preview" class="text-18 font-bold whitespace-nowrap tabular-nums">
           {{ f.money(preview.from) }} → {{ f.money(preview.to) }}
         </span>
       </div>
@@ -229,7 +229,7 @@ async function save() {
       <div class="flex items-center gap-3">
         <DateField v-model="paidAt" variant="link" :max="data.today" :label="t('common.today')">
           <span
-            class="inline-flex h-[44px] items-center rounded-[10px] px-2 text-[16px] font-semibold text-muted underline decoration-dotted underline-offset-4"
+            class="inline-flex h-[44px] items-center rounded-[10px] px-2 text-16 font-semibold text-muted underline decoration-dotted underline-offset-4"
           >
             {{ paidAt === data.today ? t('common.today') : f.dmy(paidAt) }}
           </span>

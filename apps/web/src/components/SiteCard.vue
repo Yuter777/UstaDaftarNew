@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { computed } from 'vue';
 import { ChevronRight } from 'lucide-vue-next';
 import { daysBetween, type Site } from '@usta/core';
@@ -31,42 +32,43 @@ const debt = computed(() => {
 
 <template>
   <RouterLink
-    :to="`/obyekt/${site.id}`"
+    :to="paths.site(site.id)"
     class="card flex flex-col p-4 transition-[transform,box-shadow] hover:shadow-[0_4px_16px_rgba(28,26,23,0.08)] active:scale-[0.99]"
   >
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
-        <h2 class="text-[21px] leading-tight font-bold">{{ site.name }}</h2>
-        <p class="mt-1 text-[16px] text-muted">
+        <h2 class="text-21 leading-tight font-bold wrap-anywhere">{{ site.name }}</h2>
+        <p class="mt-1 text-16 text-muted">
           {{ t('objects.since', { date: f.dm(site.startDate), days: daysText }) }}
         </p>
       </div>
       <span
         v-if="finished"
-        class="shrink-0 rounded-full bg-chip px-3 py-1.5 text-[15px] font-bold text-ink"
+        class="shrink-0 rounded-full bg-chip px-3 py-1.5 text-15 font-bold text-ink"
       >
         {{ t('objects.finishedOn', { date: f.dm(site.endDate ?? site.finishedAt ?? '') }) }}
       </span>
       <span
         v-else-if="status.marked"
-        class="shrink-0 rounded-full bg-ok-soft px-3 py-1.5 text-[15px] font-bold text-ok-text"
+        class="shrink-0 rounded-full bg-ok-soft px-3 py-1.5 text-15 font-bold text-ok-text"
       >
         {{ t('objects.todayCount', { a: status.present, b: status.total }) }}
       </span>
       <span
         v-else
-        class="shrink-0 rounded-full bg-half-bg px-3 py-1.5 text-[15px] font-bold text-half-text"
+        class="shrink-0 rounded-full bg-half-bg px-3 py-1.5 text-15 font-bold text-half-text"
       >
         {{ t('objects.notMarked') }}
       </span>
     </div>
 
-    <p v-if="debt > 0" class="mt-1.5 text-[15px] font-semibold text-accent-text">
+    <p v-if="debt > 0" class="mt-1.5 text-15 font-semibold text-accent-text">
       {{ t('objects.clientDebt', { v: f.compact(debt) }) }}
     </p>
 
     <div class="mt-auto flex items-center gap-3 pt-4">
-      <div class="flex min-w-0 flex-1 -space-x-2">
+      <!-- tor ekranda avatarlar tugma ustiga chiqmasin: ortiqchasi kesiladi -->
+      <div class="flex min-w-0 flex-1 -space-x-2 overflow-hidden p-0.5">
         <Avatar
           v-for="m in shown"
           :key="m.workerId"
@@ -78,13 +80,13 @@ const debt = computed(() => {
         />
         <span
           v-if="extra > 0"
-          class="inline-flex size-[38px] items-center justify-center rounded-full bg-chip text-[14px] font-bold ring-2 ring-surface"
+          class="inline-flex size-[38px] items-center justify-center rounded-full bg-chip text-14 font-bold ring-2 ring-surface"
         >
           +{{ extra }}
         </span>
       </div>
       <span
-        class="inline-flex h-[46px] shrink-0 items-center gap-1.5 rounded-[12px] bg-accent pr-3 pl-4 text-[18px] font-bold text-white"
+        class="inline-flex h-[46px] shrink-0 items-center gap-1.5 rounded-[12px] bg-accent pr-3 pl-4 text-18 font-bold text-white"
       >
         {{ t('objects.attendance') }}
         <ChevronRight :size="22" :stroke-width="2.5" />

@@ -19,8 +19,8 @@ const goBack = useTelegramBack(props.back);
       <ChevronLeft :size="28" :stroke-width="2.5" />
     </button>
     <div class="min-w-0 flex-1">
-      <h1 class="truncate text-[24px] leading-tight font-extrabold">{{ title }}</h1>
-      <p v-if="subtitle" class="truncate text-[15px] text-muted">{{ subtitle }}</p>
+      <h1 class="truncate text-24 leading-tight font-extrabold">{{ title }}</h1>
+      <p v-if="subtitle" class="truncate text-15 text-muted">{{ subtitle }}</p>
     </div>
     <slot name="right" />
   </header>

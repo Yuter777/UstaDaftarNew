@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { paths } from '@/router/paths';
 import { computed, onMounted, ref, watch } from 'vue';
 import { Archive, ChevronRight, Download, MessageSquare, Send } from 'lucide-vue-next';
 import { addMonths } from '@usta/core';
@@ -97,13 +98,13 @@ function setLang(l: Locale) {
 
 async function logout() {
   await auth.signOut();
-  router.replace('/kirish');
+  router.replace(paths.login);
 }
 </script>
 
 <template>
   <main class="page page-narrow pb-[96px] lg:pb-12">
-    <h1 class="pt-6 pb-4 text-[34px] leading-tight font-extrabold tracking-tight">
+    <h1 class="pt-6 pb-4 text-34 leading-tight font-extrabold tracking-tight">
       {{ t('profile.title') }}
     </h1>
 
@@ -113,15 +114,15 @@ async function logout() {
       @click="nameOpen = true"
     >
       <span
-        class="flex size-[60px] shrink-0 items-center justify-center rounded-full bg-accent text-[22px] font-extrabold"
+        class="flex size-[60px] shrink-0 items-center justify-center rounded-full bg-accent text-22 font-extrabold"
       >
         {{ initials }}
       </span>
       <span class="min-w-0">
-        <span class="block truncate text-[22px] font-extrabold">{{
+        <span class="block truncate text-22 font-extrabold">{{
           data.team?.name || t('profile.teamNameEmpty')
         }}</span>
-        <span class="text-[16px] text-white/75">
+        <span class="text-16 text-white/75">
           {{
             t('profile.summary', { people: data.workers.length, sites: data.activeSites.length })
           }}
@@ -129,7 +130,7 @@ async function logout() {
       </span>
     </button>
 
-    <h2 class="mt-5 mb-2 px-1 text-[16px] font-bold text-muted">{{ t('profile.login') }}</h2>
+    <h2 class="mt-5 mb-2 px-1 text-16 font-bold text-muted">{{ t('profile.login') }}</h2>
     <div class="card divide-y divide-line">
       <div class="flex min-h-[72px] items-center gap-3 px-4 py-3">
         <span
@@ -138,30 +139,30 @@ async function logout() {
           <Send :size="22" :stroke-width="2.25" />
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-[18px] font-bold">Telegram</p>
-          <p class="truncate text-[15px] text-muted">{{ tgLine }}</p>
+          <p class="text-18 font-bold">Telegram</p>
+          <p class="truncate text-15 text-muted">{{ tgLine }}</p>
         </div>
-        <span v-if="tgConnected" class="text-[16px] font-bold text-ok">
+        <span v-if="tgConnected" class="text-16 font-bold text-ok">
           {{ t('profile.connected') }} ✓
         </span>
       </div>
       <div class="flex min-h-[72px] items-center gap-3 px-4 py-3">
         <span
-          class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-[20px] font-extrabold"
+          class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-20 font-extrabold"
         >
           G
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-[18px] font-bold">Google</p>
-          <p class="truncate text-[15px] text-muted">{{ t('profile.googleHint') }}</p>
+          <p class="text-18 font-bold">Google</p>
+          <p class="truncate text-15 text-muted">{{ t('profile.googleHint') }}</p>
         </div>
-        <span v-if="auth.session?.googleLinked" class="text-[16px] font-bold text-ok">
+        <span v-if="auth.session?.googleLinked" class="text-16 font-bold text-ok">
           {{ t('profile.connected') }} ✓
         </span>
         <button
           v-else
           type="button"
-          class="h-[44px] rounded-[12px] bg-accent px-4 text-[16px] font-bold text-white disabled:opacity-60"
+          class="h-[44px] rounded-[12px] bg-accent px-4 text-16 font-bold text-white disabled:opacity-60"
           :disabled="linking"
           @click="linkGoogle"
         >
@@ -170,7 +171,7 @@ async function logout() {
       </div>
     </div>
 
-    <h2 class="mt-5 mb-2 px-1 text-[16px] font-bold text-muted">{{ t('profile.excel') }}</h2>
+    <h2 class="mt-5 mb-2 px-1 text-16 font-bold text-muted">{{ t('profile.excel') }}</h2>
     <div class="card divide-y divide-line">
       <button
         type="button"
@@ -180,7 +181,7 @@ async function logout() {
         <span class="flex size-11 items-center justify-center rounded-[12px] bg-ok-soft text-ok">
           <Download :size="22" :stroke-width="2.25" />
         </span>
-        <span class="text-[18px] font-bold">
+        <span class="text-18 font-bold">
           {{ t('profile.monthly', { month: f.monthName(reportMonth) }) }}
         </span>
       </button>
@@ -192,18 +193,18 @@ async function logout() {
         <span class="flex size-11 items-center justify-center rounded-[12px] bg-ok-soft text-ok">
           <Download :size="22" :stroke-width="2.25" />
         </span>
-        <span class="text-[18px] font-bold">{{ t('profile.estimate') }}</span>
+        <span class="text-18 font-bold">{{ t('profile.estimate') }}</span>
       </button>
     </div>
 
     <div class="card mt-4 divide-y divide-line">
-      <RouterLink to="/arxiv" class="flex min-h-[72px] items-center gap-3 px-4 py-3">
+      <RouterLink :to="paths.archive" class="flex min-h-[72px] items-center gap-3 px-4 py-3">
         <span class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-muted">
           <Archive :size="22" :stroke-width="2.25" />
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-[18px] font-bold">{{ t('profile.archive') }}</p>
-          <p class="text-[15px] text-muted">
+          <p class="text-18 font-bold">{{ t('profile.archive') }}</p>
+          <p class="text-15 text-muted">
             {{ t('profile.archiveHint', { n: data.archivedSites.length }) }}
           </p>
         </div>
@@ -215,12 +216,12 @@ async function logout() {
         @click="langOpen = true"
       >
         <span
-          class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-[15px] font-extrabold text-muted"
+          class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-15 font-extrabold text-muted"
         >
           {{ settings.locale.toUpperCase() }}
         </span>
-        <span class="flex-1 text-[18px] font-bold">{{ t('profile.lang') }}</span>
-        <span class="text-[16px] font-semibold text-muted">{{ t(`lang.${settings.locale}`) }}</span>
+        <span class="flex-1 text-18 font-bold">{{ t('profile.lang') }}</span>
+        <span class="text-16 font-semibold text-muted">{{ t(`lang.${settings.locale}`) }}</span>
       </button>
       <div class="flex min-h-[72px] items-center gap-3 px-4 py-3" aria-disabled="true">
         <span
@@ -229,11 +230,11 @@ async function logout() {
           <MessageSquare :size="22" :stroke-width="2.25" />
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-[18px] font-bold">{{ t('profile.autoAttendance') }}</p>
-          <p class="text-[15px] text-muted">{{ t('profile.autoAttendanceHint') }}</p>
+          <p class="text-18 font-bold">{{ t('profile.autoAttendance') }}</p>
+          <p class="text-15 text-muted">{{ t('profile.autoAttendanceHint') }}</p>
         </div>
         <span
-          class="shrink-0 rounded-full bg-accent-soft-2 px-3 py-1 text-[14px] font-bold text-accent-text"
+          class="shrink-0 rounded-full bg-accent-soft-2 px-3 py-1 text-14 font-bold text-accent-text"
         >
           {{ t('common.soon') }}
         </span>
@@ -243,7 +244,7 @@ async function logout() {
     <button
       v-if="!telegram.isInside"
       type="button"
-      class="mx-auto mt-6 block h-[44px] px-4 text-[16px] font-semibold text-muted underline underline-offset-4"
+      class="mx-auto mt-6 block h-[44px] px-4 text-16 font-semibold text-muted underline underline-offset-4"
       @click="logout"
     >
       {{ t('profile.logout') }}
@@ -283,7 +284,7 @@ async function logout() {
           :disabled="excel.busy.value"
           @click="downloadSite(s.id)"
         >
-          <span class="min-w-0 flex-1 truncate text-[18px] font-bold">{{ s.name }}</span>
+          <span class="min-w-0 flex-1 truncate text-18 font-bold">{{ s.name }}</span>
           <Download :size="20" class="text-ok" />
         </button>
       </div>
@@ -295,7 +296,7 @@ async function logout() {
           v-for="l in ['uz', 'ru'] as const"
           :key="l"
           type="button"
-          class="h-[58px] rounded-[14px] border-2 px-4 text-left text-[19px] font-bold"
+          class="h-[58px] rounded-[14px] border-2 px-4 text-left text-19 font-bold"
           :class="settings.locale === l ? 'border-accent bg-accent-soft' : 'border-line-strong'"
           :aria-pressed="settings.locale === l"
           @click="setLang(l)"

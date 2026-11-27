@@ -221,9 +221,9 @@ export default {
   people: {
     title: 'Odamlar',
     add: 'Odam',
-    all: 'Hammasi · {n}',
-    usta: 'Usta · {n}',
-    shogird: 'Shogird · {n}',
+    all: 'Hammasi',
+    usta: 'Usta',
+    shogird: 'Shogird',
     free: 'Bugun bo‘sh',
     percent: 'Foiz {p}%',
     afterFinish: 'tugagach',

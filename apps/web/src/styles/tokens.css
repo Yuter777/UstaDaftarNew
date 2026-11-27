@@ -21,6 +21,35 @@
   --highlight: #fdba74;
   --chip: #e7e2da;
   --track: #e7e2da;
+
+  /*
+   * Fluid shrift shkalasi: --fs-N = dizayndagi N px.
+   * 430px va undan keng ekranda aynan N px; torroq ekranda ekran kengligiga mos
+   * kichrayadi (vw), lekin pastki chegaradan tushmaydi. Katta sarlavhalar ko‘proq,
+   * mayda matn kamroq kichrayadi. 18px ≥ 16px qoladi (iOS input zoom bo‘lmasin).
+   * Klass: text-18 (= --fs-18). Qat'iy text-18 ishlatmang.
+   */
+  --fs-10: 10px;
+  --fs-11: 11px;
+  --fs-12: clamp(11.16px, 2.791vw, 12px);
+  --fs-13: clamp(12.01px, 3.023vw, 13px);
+  --fs-14: clamp(12.84px, 3.256vw, 14px);
+  --fs-15: clamp(13.66px, 3.488vw, 15px);
+  --fs-16: clamp(14.46px, 3.721vw, 16px);
+  --fs-17: clamp(15.25px, 3.953vw, 17px);
+  --fs-18: clamp(16.03px, 4.186vw, 18px);
+  --fs-19: clamp(16.8px, 4.419vw, 19px);
+  --fs-20: clamp(17.55px, 4.651vw, 20px);
+  --fs-21: clamp(18.29px, 4.884vw, 21px);
+  --fs-22: clamp(19.02px, 5.116vw, 22px);
+  --fs-24: clamp(20.44px, 5.581vw, 24px);
+  --fs-26: clamp(21.8px, 6.047vw, 26px);
+  --fs-28: clamp(23.11px, 6.512vw, 28px);
+  --fs-30: clamp(24.37px, 6.977vw, 30px);
+  --fs-32: clamp(25.58px, 7.442vw, 32px);
+  --fs-34: clamp(26.73px, 7.907vw, 34px);
+  --fs-36: clamp(27.83px, 8.372vw, 36px);
+  --fs-38: clamp(28.88px, 8.837vw, 38px);
 }
 
 @theme inline {
@@ -48,6 +77,29 @@
   --color-highlight: var(--highlight);
   --color-chip: var(--chip);
   --color-track: var(--track);
+
+  /* text-N → fluid o‘lcham (yuqoridagi --fs-N) */
+  --text-10: var(--fs-10);
+  --text-11: var(--fs-11);
+  --text-12: var(--fs-12);
+  --text-13: var(--fs-13);
+  --text-14: var(--fs-14);
+  --text-15: var(--fs-15);
+  --text-16: var(--fs-16);
+  --text-17: var(--fs-17);
+  --text-18: var(--fs-18);
+  --text-19: var(--fs-19);
+  --text-20: var(--fs-20);
+  --text-21: var(--fs-21);
+  --text-22: var(--fs-22);
+  --text-24: var(--fs-24);
+  --text-26: var(--fs-26);
+  --text-28: var(--fs-28);
+  --text-30: var(--fs-30);
+  --text-32: var(--fs-32);
+  --text-34: var(--fs-34);
+  --text-36: var(--fs-36);
+  --text-38: var(--fs-38);
 
   --radius-input: 12px;
   --radius-card: 18px;
