@@ -1,6 +1,6 @@
 import { paths } from '@/router/paths';
 import type { User } from '@supabase/supabase-js';
-import { i18n } from '@/i18n';
+import { i18n, isLocale, type Locale } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { telegram } from '@/lib/telegram';
 import { telegramWidgetAuth } from '@/lib/telegramLogin';
@@ -53,7 +53,7 @@ async function buildSession(user: User): Promise<Session> {
   const [prof, mem] = await Promise.all([
     sb
       .from('profiles')
-      .select('full_name, telegram_id, telegram_username, phone')
+      .select('full_name, telegram_id, telegram_username, phone, lang')
       .eq('id', user.id)
       .maybeSingle(),
     sb
@@ -72,6 +72,7 @@ async function buildSession(user: User): Promise<Session> {
     telegram_id: number | null;
     telegram_username: string | null;
     phone: string | null;
+    lang: string | null;
   } | null;
   teamIdCache = {
     userId: user.id,
@@ -89,6 +90,7 @@ async function buildSession(user: User): Promise<Session> {
       ? { username: p.telegram_username ?? undefined, phone: p.phone ?? undefined }
       : undefined,
     googleLinked: identities.some((i) => i.provider === 'google'),
+    lang: isLocale(p?.lang) ? p.lang : undefined,
   };
 }
 
@@ -133,7 +135,8 @@ export async function getSession(): Promise<Session | null> {
 export async function signIn(provider: AuthProvider): Promise<Session> {
   if (provider === 'telegram') {
     if (telegram.isInside) return signInWebApp();
-    const widget = await telegramWidgetAuth(i18n.global.locale.value);
+    // Telegram oynasida krill alohida til emas — o‘zbekcha ochiladi
+    const widget = await telegramWidgetAuth(i18n.global.locale.value === 'ru' ? 'ru' : 'uz');
     return exchange({ mode: 'widget', data: widget });
   }
   // Google: sahifa Google’ga yo‘naltiriladi, qaytgach getSession() sessiyani oladi
@@ -147,6 +150,16 @@ export async function signIn(provider: AuthProvider): Promise<Session> {
   return new Promise<Session>(() => {
     /* yo‘naltirish kutilmoqda */
   });
+}
+
+/** profiles.lang — bot va eslatmalar shu tilda yozadi */
+export async function saveLang(lang: Locale): Promise<void> {
+  const sb = supabase();
+  const { data } = await sb.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) return;
+  const { error } = await sb.from('profiles').update({ lang }).eq('id', id);
+  if (error) throw error;
 }
 
 export async function signOut(): Promise<void> {

@@ -23,7 +23,7 @@ export type ProfileRow = {
   telegram_username: string | null;
   full_name: string | null;
   phone: string | null;
-  lang: 'uz' | 'ru';
+  lang: 'uz' | 'uz-Cyrl' | 'ru';
   notify_attendance: boolean;
   notify_promise: boolean;
   created_at: string;

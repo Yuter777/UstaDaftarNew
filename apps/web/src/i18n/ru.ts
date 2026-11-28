@@ -280,10 +280,6 @@ export default {
     teamName: 'Название бригады',
     teamNameEmpty: 'Бригада без названия',
   },
-  lang: {
-    uz: 'O‘zbekcha',
-    ru: 'Русский',
-  },
   archive: {
     title: 'Архив',
     empty: 'Архив пуст',

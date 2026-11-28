@@ -4,6 +4,8 @@ defineProps<{
   size?: 'lg' | 'sm';
   /** qora tanlangan (Pul yozish sheet) */
   dark?: boolean;
+  /** Teng ustunlar, eng uzun yozuvga qarab kengayadi (tilga qarab kesilmasin) */
+  fit?: boolean;
 }>();
 const model = defineModel<T>({ required: true });
 </script>
@@ -11,8 +13,11 @@ const model = defineModel<T>({ required: true });
 <template>
   <div
     role="tablist"
-    class="flex gap-1 rounded-[16px] bg-chip p-1.5"
-    :class="size === 'sm' ? 'rounded-[12px] p-1' : ''"
+    class="gap-1 rounded-[16px] bg-chip p-1.5"
+    :class="[
+      size === 'sm' ? 'rounded-[12px] p-1' : '',
+      fit ? 'grid auto-cols-fr grid-flow-col' : 'flex',
+    ]"
   >
     <button
       v-for="o in options"
@@ -20,8 +25,9 @@ const model = defineModel<T>({ required: true });
       role="tab"
       type="button"
       :aria-selected="model === o.value"
-      class="min-w-0 flex-1 truncate rounded-[12px] px-2 font-semibold transition-colors"
+      class="min-w-0 truncate rounded-[12px] px-2 font-semibold transition-colors"
       :class="[
+        fit ? '' : 'flex-1',
         size === 'sm' ? 'h-[38px] rounded-[9px] text-15' : 'h-[48px] text-17',
         model === o.value
           ? dark

@@ -9,6 +9,7 @@ import type {
   Team,
   Worker,
 } from '@usta/core';
+import type { Locale } from '@/i18n';
 
 export type AuthProvider = 'telegram' | 'google';
 
@@ -19,6 +20,8 @@ export interface Session {
   provider: AuthProvider;
   telegram?: { username?: string; phone?: string };
   googleLinked: boolean;
+  /** Profildagi til (bot va eslatmalar shu tilda) */
+  lang?: Locale;
 }
 
 export interface TeamData {
@@ -58,6 +61,8 @@ export interface Repo {
   signIn(provider: AuthProvider): Promise<Session>;
   signOut(): Promise<void>;
   linkGoogle(): Promise<Session>;
+  /** Profil tilini saqlash */
+  saveLang(lang: Locale): Promise<void>;
 
   // --- o‘qish ---
   loadTeamData(): Promise<TeamData>;

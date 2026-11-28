@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
         .insert({ user_id: m.userId, kind, date: today });
       if (le) continue;
       const r = await sendMessage(token, m.telegramId, m.text, [
-        [{ text: 'Ochish', web_app: { url: appUrl(webApp, m.path) } }],
+        [{ text: m.button, web_app: { url: appUrl(webApp, m.path) } }],
       ]);
       // 403 — foydalanuvchi botni bloklagan yoki /start bosmagan: e’tiborsiz
       if (r.ok) sent++;

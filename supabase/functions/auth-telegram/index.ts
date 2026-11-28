@@ -3,6 +3,7 @@
 // → { token_hash } — frontend `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })` qiladi.
 import { admin, requireEnv } from '../_shared/admin.ts';
 import { json, preflight } from '../_shared/cors.ts';
+import { toLang } from '../_shared/lang.ts';
 import {
   fullName,
   verifyInitData,
@@ -21,7 +22,7 @@ export function emailFor(telegramId: number): string {
 async function findOrCreateUser(u: TelegramUser): Promise<{ userId: string; email: string }> {
   const db = admin();
   const name = fullName(u);
-  const lang = u.language_code === 'ru' ? 'ru' : 'uz';
+  const lang = toLang(u.language_code);
 
   const { data: prof, error: pe } = await db
     .from('profiles')

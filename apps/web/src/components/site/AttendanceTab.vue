@@ -74,7 +74,8 @@ const helperOpen = ref(false);
       <Segmented
         v-model="mode"
         size="sm"
-        class="w-[136px] shrink-0"
+        fit
+        class="min-w-[136px] shrink-0"
         :options="[
           { value: 'week', label: t('site.week') },
           { value: 'month', label: t('site.month') },

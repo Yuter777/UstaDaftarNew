@@ -107,6 +107,11 @@ export function createMockRepo(): Repo {
       return s;
     },
 
+    async saveLang(lang) {
+      const cur = read<Session>(SESSION_KEY);
+      if (cur) write(SESSION_KEY, { ...cur, lang });
+    },
+
     async loadTeamData() {
       return structuredClone(db());
     },

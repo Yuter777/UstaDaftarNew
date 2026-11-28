@@ -7,16 +7,19 @@ import {
   weekdayIndex,
   type Currency,
 } from '@usta/core';
+import { isLocale, type Locale } from '@/i18n';
 
-const WD_LONG = {
+const WD_LONG: Record<Locale, string[]> = {
   uz: ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'],
+  'uz-Cyrl': ['Душанба', 'Сешанба', 'Чоршанба', 'Пайшанба', 'Жума', 'Шанба', 'Якшанба'],
   ru: ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
 };
-const WD_SHORT = {
+const WD_SHORT: Record<Locale, string[]> = {
   uz: ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'],
+  'uz-Cyrl': ['Ду', 'Се', 'Чо', 'Па', 'Жу', 'Ша', 'Як'],
   ru: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
 };
-const MONTH = {
+const MONTH: Record<Locale, string[]> = {
   uz: [
     'yanvar',
     'fevral',
@@ -30,6 +33,20 @@ const MONTH = {
     'oktabr',
     'noyabr',
     'dekabr',
+  ],
+  'uz-Cyrl': [
+    'январь',
+    'февраль',
+    'март',
+    'апрель',
+    'май',
+    'июнь',
+    'июль',
+    'август',
+    'сентябрь',
+    'октябрь',
+    'ноябрь',
+    'декабрь',
   ],
   ru: [
     'январь',
@@ -46,8 +63,9 @@ const MONTH = {
     'декабрь',
   ],
 };
-const MONTH_GEN = {
+const MONTH_GEN: Record<Locale, string[]> = {
   uz: MONTH.uz,
+  'uz-Cyrl': MONTH['uz-Cyrl'],
   ru: [
     'января',
     'февраля',
@@ -64,12 +82,10 @@ const MONTH_GEN = {
   ],
 };
 
-type L = 'uz' | 'ru';
-
 /** Raqam/sana formatlash (joriy til bo‘yicha) */
 export function useFmt() {
   const { locale, t } = useI18n();
-  const l = (): L => (locale.value === 'ru' ? 'ru' : 'uz');
+  const l = (): Locale => (isLocale(locale.value) ? locale.value : 'uz');
 
   return {
     /** `2 150 000` yoki `$1 250.50` */

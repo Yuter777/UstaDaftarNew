@@ -1,7 +1,7 @@
--- Eslatma nomzodlari: davomat belgilanmagan obyektlar va mijoz va’dasi (qarz bilan).
+-- Eslatma nomzodlari: davomat belgilanmagan obyektlar va mijoz va’dasi (qarz bilan), egasining tili.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(10);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('33333333-3333-3333-3333-333333333333', 'tg3@users.ustadaftar.uz', '{"telegram_id": 3003}');
@@ -23,6 +23,20 @@ select is(
 select is(
   (select debt from public.reminder_targets_promise(current_date)), 9000000::numeric,
   'va’da: qarz = 10 mln − 1 mln'
+);
+
+select is(
+  (select lang from public.reminder_targets_attendance(current_date)), 'uz',
+  'nomzod egasining tili (standart: uz)'
+);
+update public.profiles set lang = 'uz-Cyrl' where id = '33333333-3333-3333-3333-333333333333';
+select is(
+  (select lang from public.reminder_targets_promise(current_date)), 'uz-Cyrl',
+  'va’da nomzodi krill tilida'
+);
+select throws_ok(
+  $$ update public.profiles set lang = 'en' where id = '33333333-3333-3333-3333-333333333333' $$,
+  '23514', null, 'noma’lum til saqlanmaydi'
 );
 
 insert into public.attendance (site_id, worker_id, date, status)

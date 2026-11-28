@@ -2,53 +2,70 @@
 // Webhook `X-Telegram-Bot-Api-Secret-Token` bilan himoyalangan (BOT_WEBHOOK_SECRET).
 import { Bot, InlineKeyboard, webhookCallback, type Context } from 'grammy';
 import { admin, requireEnv } from '../_shared/admin.ts';
-import { features, T } from './texts.ts';
+import { toLang } from '../_shared/lang.ts';
+import { features, TEXTS, type BotTexts } from './texts.ts';
 
 const bot = new Bot(requireEnv('BOT_TOKEN'));
 const WEB_APP_URL = requireEnv('WEB_APP_URL');
 
-const openKeyboard = () => new InlineKeyboard().webApp(T.open, WEB_APP_URL);
-
-async function notifyKeyboard(telegramId: number): Promise<InlineKeyboard | null> {
-  const { data } = await admin()
-    .from('profiles')
-    .select('notify_attendance, notify_promise')
-    .eq('telegram_id', telegramId)
-    .maybeSingle();
-  if (!data) return null;
-  return new InlineKeyboard()
-    .text(T.notifyAttendance(data.notify_attendance), 'n:att')
-    .row()
-    .text(T.notifyPromise(data.notify_promise), 'n:pr');
+interface Prof {
+  id: string;
+  lang: string | null;
+  notify_attendance: boolean;
+  notify_promise: boolean;
 }
 
-bot.command('start', (ctx) => ctx.reply(T.start, { reply_markup: openKeyboard() }));
+async function profileOf(telegramId: number): Promise<Prof | null> {
+  const { data } = await admin()
+    .from('profiles')
+    .select('id, lang, notify_attendance, notify_promise')
+    .eq('telegram_id', telegramId)
+    .maybeSingle();
+  return (data as Prof | null) ?? null;
+}
+
+/** Profildagi til (ilovada tanlangan); profil yo‘q bo‘lsa — Telegram tili */
+function textsFor(prof: Prof | null, from?: { language_code?: string }): BotTexts {
+  return TEXTS[toLang(prof?.lang ?? from?.language_code)];
+}
+
+const openKeyboard = (T: BotTexts) => new InlineKeyboard().webApp(T.open, WEB_APP_URL);
+
+const notifyKeyboard = (T: BotTexts, p: Prof) =>
+  new InlineKeyboard()
+    .text(T.notifyAttendance(p.notify_attendance), 'n:att')
+    .row()
+    .text(T.notifyPromise(p.notify_promise), 'n:pr');
+
+bot.command('start', async (ctx) => {
+  const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
+  return ctx.reply(T.start, { reply_markup: openKeyboard(T) });
+});
 
 bot.command('eslatmalar', async (ctx) => {
   if (!ctx.from) return;
-  const kb = await notifyKeyboard(ctx.from.id);
-  if (!kb) return ctx.reply(T.noProfile, { reply_markup: openKeyboard() });
-  return ctx.reply(T.notifyTitle, { reply_markup: kb });
+  const prof = await profileOf(ctx.from.id);
+  const T = textsFor(prof, ctx.from);
+  if (!prof) return ctx.reply(T.noProfile, { reply_markup: openKeyboard(T) });
+  return ctx.reply(T.notifyTitle, { reply_markup: notifyKeyboard(T, prof) });
 });
 
 bot.callbackQuery(/^n:(att|pr)$/, async (ctx: Context) => {
   const from = ctx.from;
   if (!from) return;
   const col = ctx.match?.[1] === 'att' ? 'notify_attendance' : 'notify_promise';
-  const db = admin();
-  const { data } = await db
+  const prof = await profileOf(from.id);
+  const T = textsFor(prof, from);
+  if (!prof) return ctx.answerCallbackQuery({ text: T.noProfile });
+  await admin()
     .from('profiles')
-    .select('id, notify_attendance, notify_promise')
-    .eq('telegram_id', from.id)
-    .maybeSingle();
-  if (!data) return ctx.answerCallbackQuery({ text: T.noProfile });
-  await db
-    .from('profiles')
-    .update({ [col]: !data[col] })
-    .eq('id', data.id);
-  const kb = await notifyKeyboard(from.id);
+    .update({ [col]: !prof[col] })
+    .eq('id', prof.id);
+  const fresh = await profileOf(from.id);
   await ctx.answerCallbackQuery({ text: T.saved });
-  if (kb) await ctx.editMessageReplyMarkup({ reply_markup: kb }).catch(() => {});
+  if (fresh) {
+    await ctx.editMessageReplyMarkup({ reply_markup: notifyKeyboard(T, fresh) }).catch(() => {});
+  }
 });
 
 if (features.groupAttendance) {
@@ -56,9 +73,10 @@ if (features.groupAttendance) {
 }
 
 // Shaxsiy chatdagi boshqa xabarlarga — qisqa ishora
-bot.on('message', (ctx) => {
+bot.on('message', async (ctx) => {
   if (ctx.chat.type !== 'private') return;
-  return ctx.reply(T.hint, { reply_markup: openKeyboard() });
+  const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
+  return ctx.reply(T.hint, { reply_markup: openKeyboard(T) });
 });
 
 bot.catch((e) => console.error('bot', e.error));

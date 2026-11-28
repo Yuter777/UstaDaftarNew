@@ -205,6 +205,7 @@ export function createSupabaseRepo(): Repo {
     signIn: auth.signIn,
     signOut: auth.signOut,
     linkGoogle: auth.linkGoogle,
+    saveLang: auth.saveLang,
 
     async loadTeamData() {
       const { data } = await supabase().auth.getSession();

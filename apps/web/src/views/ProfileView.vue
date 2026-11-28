@@ -15,7 +15,7 @@ import { useUiStore } from '@/stores/ui';
 import BottomSheet from '@/components/ui/BottomSheet.vue';
 import BigButton from '@/components/ui/BigButton.vue';
 import Chip from '@/components/ui/Chip.vue';
-import type { Locale } from '@/i18n';
+import { LOCALES, type Locale } from '@/i18n';
 
 const { t } = useI18n();
 const f = useFmt();
@@ -91,8 +91,9 @@ async function downloadSite(id: string) {
 
 // --- til ---
 const langOpen = ref(false);
+const curLang = computed(() => LOCALES.find((x) => x.code === settings.locale) ?? LOCALES[0]!);
 function setLang(l: Locale) {
-  settings.locale = l;
+  settings.choose(l);
   langOpen.value = false;
 }
 
@@ -218,10 +219,10 @@ async function logout() {
         <span
           class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-15 font-extrabold text-muted"
         >
-          {{ settings.locale.toUpperCase() }}
+          {{ curLang.short }}
         </span>
         <span class="flex-1 text-18 font-bold">{{ t('profile.lang') }}</span>
-        <span class="text-16 font-semibold text-muted">{{ t(`lang.${settings.locale}`) }}</span>
+        <span class="text-16 font-semibold text-muted">{{ curLang.label }}</span>
       </button>
       <div class="flex min-h-[72px] items-center gap-3 px-4 py-3" aria-disabled="true">
         <span
@@ -293,15 +294,18 @@ async function logout() {
     <BottomSheet v-model:open="langOpen" :title="t('profile.lang')">
       <div class="flex flex-col gap-2 pb-2">
         <button
-          v-for="l in ['uz', 'ru'] as const"
-          :key="l"
+          v-for="l in LOCALES"
+          :key="l.code"
           type="button"
           class="h-[58px] rounded-[14px] border-2 px-4 text-left text-19 font-bold"
-          :class="settings.locale === l ? 'border-accent bg-accent-soft' : 'border-line-strong'"
-          :aria-pressed="settings.locale === l"
-          @click="setLang(l)"
+          :class="
+            settings.locale === l.code ? 'border-accent bg-accent-soft' : 'border-line-strong'
+          "
+          :aria-pressed="settings.locale === l.code"
+          :lang="l.code"
+          @click="setLang(l.code)"
         >
-          {{ t(`lang.${l}`) }}
+          {{ l.label }}
         </button>
       </div>
     </BottomSheet>
