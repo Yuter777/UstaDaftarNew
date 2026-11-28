@@ -9,9 +9,9 @@ export type Locale = 'uz' | 'uz-Cyrl' | 'ru';
 
 /** Til tanlash ro‘yxati: nomi har doim o‘z tilida/yozuvida ko‘rinadi */
 export const LOCALES: readonly { code: Locale; label: string; short: string }[] = [
-  { code: 'uz', label: 'O‘zbekcha (lotin)', short: 'UZ' },
-  { code: 'uz-Cyrl', label: 'Ўзбекча (кирилл)', short: 'ЎЗ' },
-  { code: 'ru', label: 'Русский', short: 'RU' },
+  { code: 'uz', label: 'O‘zbekcha (lotin)', short: 'O‘z' },
+  { code: 'uz-Cyrl', label: 'Ўзбекча (кирилл)', short: 'Ўз' },
+  { code: 'ru', label: 'Русский', short: 'Ру' },
 ];
 
 export function isLocale(v: unknown): v is Locale {

@@ -12,6 +12,7 @@ import Segmented from '@/components/ui/Segmented.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import BigButton from '@/components/ui/BigButton.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
+import LangSwitch from '@/components/LangSwitch.vue';
 
 const { t } = useI18n();
 const f = useFmt();
@@ -127,6 +128,10 @@ const initials = computed(() => {
           <BigButton @click="router.push(paths.siteNew)">
             <Plus :size="22" :stroke-width="2.5" />{{ t('objects.newSite') }}
           </BigButton>
+          <!-- Yangi brigada (hali birorta obyekt yo‘q) — tilni shu yerda tanlab olsin -->
+          <div v-if="data.sites.length === 0" class="mt-6 flex justify-center">
+            <LangSwitch />
+          </div>
         </EmptyState>
         <EmptyState
           v-if="list.length === 0 && tab === 'finished'"

@@ -10,6 +10,7 @@ import { AuthCancelledError, preloadTelegramWidget } from '@/lib/telegramLogin';
 import { useAuthStore } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
 import BigButton from '@/components/ui/BigButton.vue';
+import LangSwitch from '@/components/LangSwitch.vue';
 
 const { t } = useI18n();
 const auth = useAuthStore();
@@ -50,8 +51,9 @@ async function signIn(p: AuthProvider) {
       <img src="/favicon.svg" alt="" width="84" height="84" class="rounded-[22px]" />
       <h1 class="mt-5 text-34 font-extrabold tracking-tight">{{ t('app.name') }}</h1>
       <p class="mt-1 text-17 text-muted">{{ t('login.tagline') }}</p>
+      <LangSwitch class="mt-6" />
     </div>
-    <div class="mt-10 flex flex-col gap-3 sm:mx-auto sm:w-full sm:max-w-[440px]">
+    <div class="mt-8 flex flex-col gap-3 sm:mx-auto sm:w-full sm:max-w-[440px]">
       <BigButton :disabled="busy" @click="signIn('telegram')">
         <Send :size="22" :stroke-width="2.25" />{{ t('login.telegram') }}
       </BigButton>
