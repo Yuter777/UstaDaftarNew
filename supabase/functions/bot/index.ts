@@ -119,8 +119,10 @@ async function setup({ bot, secret }: Ready, force: boolean) {
   const me = await bot.api.getMe();
   const url = webhookUrl();
   const info = await bot.api.getWebhookInfo();
-  // Token almashtirilsa secret ham o‘zgaradi → Telegram 401 oladi → qayta o‘rnatamiz
-  const stale = /401|unauthorized/i.test(info.last_error_message ?? '');
+  // Token almashtirilsa secret ham o‘zgaradi → Telegram 401 oladi → qayta o‘rnatamiz.
+  // Faqat yaqindagi xato (cron har 10 daqiqada): eski xato qolib ketsa har safar o‘rnatilmasin.
+  const recent = (info.last_error_date ?? 0) > Date.now() / 1000 - 15 * 60;
+  const stale = recent && /401|unauthorized/i.test(info.last_error_message ?? '');
   const changed = force || info.url !== url || stale;
 
   if (changed) {
