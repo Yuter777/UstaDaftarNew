@@ -64,7 +64,7 @@ async function linkGoogle() {
   try {
     await auth.linkGoogle();
   } catch {
-    ui.toast(t('errors.offline'), 'error');
+    ui.toast(t(navigator.onLine ? 'errors.authFailed' : 'errors.offline'), 'error');
   } finally {
     linking.value = false;
   }

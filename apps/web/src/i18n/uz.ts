@@ -34,6 +34,7 @@ export default {
   },
   errors: {
     offline: 'Internet yo‘q. Qayta urinib ko‘ring',
+    authFailed: 'Kirib bo‘lmadi. Qayta urinib ko‘ring',
     load: 'Yuklab bo‘lmadi',
     syncFailed: 'Bir o‘zgarish saqlanmadi. Qayta tekshiring',
   },

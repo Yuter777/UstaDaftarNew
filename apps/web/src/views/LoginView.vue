@@ -40,7 +40,8 @@ async function signIn(p: AuthProvider) {
     await auth.signIn(p);
     router.replace(next());
   } catch (e) {
-    if (!(e instanceof AuthCancelledError)) ui.toast(t('errors.offline'), 'error');
+    if (e instanceof AuthCancelledError) return;
+    ui.toast(t(navigator.onLine ? 'errors.authFailed' : 'errors.offline'), 'error');
   } finally {
     busy.value = false;
   }
