@@ -71,10 +71,12 @@ function createBot(token: string): Bot {
   const bot = new Bot(token);
 
   bot.command('start', async (ctx) => {
-    const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
+    const prof = ctx.from ? await profileOf(ctx.from.id) : null;
+    const T = textsFor(prof, ctx.from);
     const loginToken = tokenFromStart(typeof ctx.match === 'string' ? ctx.match : '');
     if (!loginToken || !ctx.from || ctx.chat.type !== 'private') {
-      return ctx.reply(T.start, { reply_markup: openKeyboard(T) });
+      // Birinchi marta kirgan odamga — ilova nima qilishi (3 qadam), qolganlarga — qisqa
+      return ctx.reply(prof ? T.start : T.startNew, { reply_markup: openKeyboard(T) });
     }
 
     // Saytga kirish so‘rovi: avval shu Telegram foydalanuvchisiga bog‘laymiz, keyin so‘raymiz

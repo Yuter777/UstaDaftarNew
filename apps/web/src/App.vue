@@ -4,6 +4,8 @@ import { RouterView, useRoute } from 'vue-router';
 import BottomNav from '@/components/ui/BottomNav.vue';
 import SideNav from '@/components/ui/SideNav.vue';
 import ToastHost from '@/components/ui/ToastHost.vue';
+import Guide from '@/components/Guide.vue';
+import { guideOpen } from '@/lib/guide';
 
 const route = useRoute();
 
@@ -21,5 +23,6 @@ watchEffect(() => {
     <RouterView />
   </div>
   <BottomNav v-if="route.meta.nav" />
+  <Guide v-if="guideOpen && shell" />
   <ToastHost />
 </template>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-vue-next';
 import { addDays, addMonths, siteWeekDates, type Site } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
+import { useTip } from '@/lib/guide';
 import { useDataStore } from '@/stores/data';
 import Segmented from '@/components/ui/Segmented.vue';
 import BigButton from '@/components/ui/BigButton.vue';
@@ -42,6 +43,15 @@ const canPrev = computed(() => {
 });
 
 const helperOpen = ref(false);
+
+/** Birinchi davomatgacha: katakchani qanday bosish (bir marta, yopilsa qaytmaydi) */
+const tip = useTip('attendance');
+const showTip = computed(
+  () =>
+    tip.visible.value &&
+    members.value.length > 0 &&
+    !data.attendance.some((a) => a.objectId === props.site.id),
+);
 </script>
 
 <template>
@@ -81,6 +91,23 @@ const helperOpen = ref(false);
           { value: 'month', label: t('site.month') },
         ]"
       />
+    </div>
+
+    <div
+      v-if="showTip"
+      class="mb-3 flex items-start gap-3 rounded-[14px] bg-accent-soft py-3 pr-1 pl-4 text-16 text-accent-text"
+      role="note"
+    >
+      <span class="text-20 leading-none" aria-hidden="true">👆</span>
+      <p class="min-w-0 flex-1">{{ t('guide.tipAttendance') }}</p>
+      <button
+        type="button"
+        class="-my-2 flex size-10 shrink-0 items-center justify-center rounded-full active:bg-accent-soft-2"
+        :aria-label="t('common.close')"
+        @click="tip.dismiss()"
+      >
+        <X :size="20" :stroke-width="2.25" />
+      </button>
     </div>
 
     <p v-if="members.length === 0" class="py-6 text-center text-16 text-muted">

@@ -3,6 +3,7 @@ import { paths } from '@/router/paths';
 import { computed, onMounted, ref, watch } from 'vue';
 import {
   Archive,
+  BookOpen,
   ChevronRight,
   Download,
   MessageSquare,
@@ -17,6 +18,7 @@ import { useRouter } from 'vue-router';
 import { useExcel } from '@/composables/useExcel';
 import { useFmt } from '@/composables/useFmt';
 import { googleEnabled, loadAuthProviders } from '@/lib/authProviders';
+import { openGuide } from '@/lib/guide';
 import { telegram } from '@/lib/telegram';
 import { useAuthStore } from '@/stores/auth';
 import { useDataStore } from '@/stores/data';
@@ -263,6 +265,20 @@ async function logout() {
         </span>
         <span class="flex-1 text-18 font-bold">{{ t('profile.theme') }}</span>
         <span class="text-16 font-semibold text-muted">{{ t(curTheme.label) }}</span>
+      </button>
+      <button
+        type="button"
+        class="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 text-left"
+        @click="openGuide"
+      >
+        <span class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-muted">
+          <BookOpen :size="22" :stroke-width="2.25" />
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="text-18 font-bold">{{ t('guide.open') }}</p>
+          <p class="text-15 text-muted">{{ t('guide.openHint') }}</p>
+        </div>
+        <ChevronRight :size="22" class="text-muted" />
       </button>
       <div class="flex min-h-[72px] items-center gap-3 px-4 py-3" aria-disabled="true">
         <span

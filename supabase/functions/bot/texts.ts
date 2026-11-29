@@ -3,7 +3,10 @@ import type { LanguageCode } from 'grammy/types';
 import type { Lang } from '../_shared/lang.ts';
 
 export interface BotTexts {
+  /** /start — daftari bor foydalanuvchi */
   start: string;
+  /** /start — birinchi marta kirgan odam: ilova nima qilishi, 3 qadam */
+  startNew: string;
   open: string;
   hint: string;
   notifyTitle: string;
@@ -27,6 +30,16 @@ const lines = (...xs: (string | false)[]) => xs.filter((x) => x !== false).join(
 export const TEXTS: Record<Lang, BotTexts> = {
   uz: {
     start: 'Salom! Bu — Usta Daftar: davomat va hisob daftari.\nPastdagi tugmani bosing.',
+    startNew: lines(
+      'Assalomu alaykum! 👋',
+      'Usta Daftar — brigadangiz uchun davomat va hisob daftari.',
+      '',
+      '1️⃣ Obyekt oching — ish joyi va u yerdagi odamlar',
+      '2️⃣ Har kuni davomat belgilang — bitta bosish bilan',
+      '3️⃣ Avans va to‘lovlarni yozing — kim qancha olishi o‘zi hisoblanadi',
+      '',
+      'Ro‘yxatdan o‘tish shart emas — pastdagi tugmani bosing 👇',
+    ),
     open: 'Daftarni ochish',
     hint: 'Daftar shu yerda ochiladi 👇',
     notifyTitle: 'Eslatmalar:',
@@ -49,6 +62,16 @@ export const TEXTS: Record<Lang, BotTexts> = {
   },
   'uz-Cyrl': {
     start: 'Салом! Бу — Usta Daftar: давомат ва ҳисоб дафтари.\nПастдаги тугмани босинг.',
+    startNew: lines(
+      'Ассалому алайкум! 👋',
+      'Usta Daftar — бригадангиз учун давомат ва ҳисоб дафтари.',
+      '',
+      '1️⃣ Объект очинг — иш жойи ва у ердаги одамлар',
+      '2️⃣ Ҳар куни давомат белгиланг — битта босиш билан',
+      '3️⃣ Аванс ва тўловларни ёзинг — ким қанча олиши ўзи ҳисобланади',
+      '',
+      'Рўйхатдан ўтиш шарт эмас — пастдаги тугмани босинг 👇',
+    ),
     open: 'Дафтарни очиш',
     hint: 'Дафтар шу ерда очилади 👇',
     notifyTitle: 'Эслатмалар:',
@@ -71,6 +94,16 @@ export const TEXTS: Record<Lang, BotTexts> = {
   },
   ru: {
     start: 'Здравствуйте! Это Usta Daftar — табель и расчёты для мастеров.\nНажмите кнопку ниже.',
+    startNew: lines(
+      'Здравствуйте! 👋',
+      'Usta Daftar — табель и расчёты для вашей бригады.',
+      '',
+      '1️⃣ Откройте объект — место работы и люди на нём',
+      '2️⃣ Отмечайте табель каждый день — одним нажатием',
+      '3️⃣ Записывайте авансы и оплаты — кому сколько, посчитается само',
+      '',
+      'Регистрация не нужна — нажмите кнопку ниже 👇',
+    ),
     open: 'Открыть дафтар',
     hint: 'Дафтар открывается здесь 👇',
     notifyTitle: 'Напоминания:',

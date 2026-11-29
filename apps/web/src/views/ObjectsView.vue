@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { paths } from '@/router/paths';
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { Building2, Plus } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useFmt } from '@/composables/useFmt';
 import { useDataStore } from '@/stores/data';
+import { maybeOpenGuide } from '@/lib/guide';
 import SiteCard from '@/components/SiteCard.vue';
 import LoadError from '@/components/LoadError.vue';
 import Segmented from '@/components/ui/Segmented.vue';
@@ -21,6 +22,15 @@ const route = useRoute();
 const router = useRouter();
 
 onMounted(() => data.load());
+
+// Yangi brigada (hali obyekt ham, odam ham yo‘q) — birinchi kirishda qisqa qo‘llanma (bir marta)
+watch(
+  () => data.status,
+  (st) => {
+    if (st === 'ready') maybeOpenGuide(data.sites.length === 0 && data.workers.length === 0);
+  },
+  { immediate: true },
+);
 
 const tab = computed<'active' | 'finished'>({
   get: () => (route.query.tab === 'tugagan' ? 'finished' : 'active'),

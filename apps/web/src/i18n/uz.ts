@@ -302,6 +302,30 @@ export default {
     tgExpired: 'Vaqt tugadi. Qaytadan bosing',
     tgRejected: 'Kirish bekor qilindi',
   },
+  guide: {
+    open: 'Qo‘llanma',
+    openHint: 'Ilova qanday ishlaydi — 1 daqiqada',
+    skip: 'O‘tkazib yuborish',
+    next: 'Keyingi',
+    start: 'Birinchi obyektni ochish',
+    later: 'Keyinroq',
+    welcomeTitle: 'Xush kelibsiz!',
+    welcomeText:
+      'Usta Daftar — brigadangiz davomati va hisob-kitobi bitta joyda. 3 qadamda ko‘rsatamiz.',
+    siteTitle: '1. Obyekt oching',
+    siteText:
+      'Har bir ish joyi — alohida obyekt: nomi, boshlangan kuni va u yerda ishlaydigan odamlar. Masalan: «Yunusobod, 4-kvartal».',
+    attTitle: '2. Har kuni davomat',
+    attText:
+      'Odamning bugungi katakchasini bosing: 1 marta — keldi, 2 marta — yarim kun, 3 marta — kelmadi.',
+    attTry: 'Bosib ko‘ring',
+    moneyTitle: '3. Pul o‘zi hisoblanadi',
+    moneyText:
+      'Avans va to‘lovlarni «Pul» bo‘limiga yozing — kim qancha olishi kunlik stavka bo‘yicha o‘zi chiqadi.',
+    share: 'Odamning yonidagi ✈ tugmasi — unga o‘z hisobini link qilib yuborasiz.',
+    remind: 'Davomat belgilanmasa, bot soat 18:00 da eslatadi.',
+    tipAttendance: 'Bugungi katakchani bosing: 1 marta — keldi, 2 — yarim kun, 3 — kelmadi.',
+  },
   excel: {
     attendance: 'Davomat',
     calc: 'Hisob',
