@@ -15,3 +15,14 @@ app.use(i18n);
 useSettingsStore();
 app.use(router);
 app.mount('#app');
+
+// Kirish (Telegram → sessiya) va birinchi sahifa tayyor bo‘lgach yuklanish ekranini olib tashlash
+router
+  .isReady()
+  .catch(() => {})
+  .finally(() => {
+    const splash = document.getElementById('splash');
+    if (!splash) return;
+    splash.classList.add('hide');
+    setTimeout(() => splash.remove(), 250);
+  });
