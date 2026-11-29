@@ -297,6 +297,13 @@ export default {
     telegram: 'Telegram орқали кириш',
     google: 'Google орқали кириш',
     privacy: 'Махфийлик сиёсати',
+    tgWaitTitle: 'Telegram’да тасдиқланг',
+    tgStep1: 'Telegram’да Usta Daftar боти очилади — «Start» ни босинг',
+    tgStep2: '«✅ Ҳа, кираман» тугмасини босинг ва шу ерга қайтинг',
+    tgOpen: 'Telegram’ни очиш',
+    tgWaiting: 'Тасдиқлаш кутилмоқда…',
+    tgExpired: 'Вақт тугади. Қайтадан босинг',
+    tgRejected: 'Кириш бекор қилинди',
   },
   excel: {
     attendance: 'Давомат',

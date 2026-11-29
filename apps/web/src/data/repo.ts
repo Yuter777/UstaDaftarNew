@@ -13,6 +13,16 @@ import type { Locale } from '@/i18n';
 
 export type AuthProvider = 'telegram' | 'google';
 
+export interface SignInOptions {
+  /**
+   * Saytda Telegram bilan kirish botda tasdiqlanadi: havola tayyor bo‘lganda chaqiriladi
+   * (sahifa «Telegram’ni ochish» tugmasi va kutish holatini ko‘rsatadi).
+   */
+  onBotLink?: (url: string) => void;
+  /** Kutishni bekor qilish */
+  signal?: AbortSignal;
+}
+
 export interface Session {
   userId: string;
   teamId: string;
@@ -58,7 +68,7 @@ export interface SharedView {
 export interface Repo {
   // --- kirish ---
   getSession(): Promise<Session | null>;
-  signIn(provider: AuthProvider): Promise<Session>;
+  signIn(provider: AuthProvider, opts?: SignInOptions): Promise<Session>;
   signOut(): Promise<void>;
   linkGoogle(): Promise<Session>;
   /** Profil tilini saqlash */

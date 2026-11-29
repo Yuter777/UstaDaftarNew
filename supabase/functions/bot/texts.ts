@@ -11,6 +11,13 @@ export interface BotTexts {
   notifyPromise: (on: boolean) => string;
   noProfile: string;
   saved: string;
+  /** Saytga bot orqali kirish: so‘rov (qurilma, masalan «Chrome · Windows», bo‘sh bo‘lishi mumkin) */
+  loginAsk: (device: string) => string;
+  loginYes: string;
+  loginNo: string;
+  loginDone: string;
+  loginCancelled: string;
+  loginExpired: string;
 }
 
 const mark = (on: boolean) => (on ? '✅' : '⬜️');
@@ -25,6 +32,20 @@ export const TEXTS: Record<Lang, BotTexts> = {
     notifyPromise: (on) => `${mark(on)} 09:00 — mijoz va’dasi`,
     noProfile: 'Avval daftarni bir marta oching.',
     saved: 'Saqlandi',
+    loginAsk: (d) =>
+      `Usta Daftar saytiga kirasizmi?${
+        d
+          ? `
+Qurilma: ${d}`
+          : ''
+      }
+
+` + 'Saytda «Telegram orqali kirish»ni o‘zingiz bosmagan bo‘lsangiz — «Yo‘q» ni bosing.',
+    loginYes: '✅ Ha, kiraman',
+    loginNo: 'Yo‘q',
+    loginDone: '✅ Tasdiqlandi. Saytga qayting — daftar o‘zi ochiladi.',
+    loginCancelled: 'Kirish bekor qilindi.',
+    loginExpired: 'Bu havola eskirgan. Saytda «Telegram orqali kirish»ni qayta bosing.',
   },
   'uz-Cyrl': {
     start: 'Салом! Бу — Usta Daftar: давомат ва ҳисоб дафтари.\nПастдаги тугмани босинг.',
@@ -35,6 +56,20 @@ export const TEXTS: Record<Lang, BotTexts> = {
     notifyPromise: (on) => `${mark(on)} 09:00 — мижоз ваъдаси`,
     noProfile: 'Аввал дафтарни бир марта очинг.',
     saved: 'Сақланди',
+    loginAsk: (d) =>
+      `Usta Daftar сайтига кирасизми?${
+        d
+          ? `
+Қурилма: ${d}`
+          : ''
+      }
+
+` + 'Сайтда «Telegram орқали кириш»ни ўзингиз босмаган бўлсангиз — «Йўқ» ни босинг.',
+    loginYes: '✅ Ҳа, кираман',
+    loginNo: 'Йўқ',
+    loginDone: '✅ Тасдиқланди. Сайтга қайтинг — дафтар ўзи очилади.',
+    loginCancelled: 'Кириш бекор қилинди.',
+    loginExpired: 'Бу ҳавола эскирган. Сайтда «Telegram орқали кириш»ни қайта босинг.',
   },
   ru: {
     start: 'Здравствуйте! Это Usta Daftar — табель и расчёты для мастеров.\nНажмите кнопку ниже.',
@@ -45,6 +80,20 @@ export const TEXTS: Record<Lang, BotTexts> = {
     notifyPromise: (on) => `${mark(on)} 09:00 — обещание клиента`,
     noProfile: 'Сначала откройте дафтар один раз.',
     saved: 'Сохранено',
+    loginAsk: (d) =>
+      `Войти на сайт Usta Daftar?${
+        d
+          ? `
+Устройство: ${d}`
+          : ''
+      }
+
+` + 'Если вы не нажимали «Войти через Telegram» на сайте — нажмите «Нет».',
+    loginYes: '✅ Да, войти',
+    loginNo: 'Нет',
+    loginDone: '✅ Подтверждено. Вернитесь на сайт — дафтар откроется сам.',
+    loginCancelled: 'Вход отменён.',
+    loginExpired: 'Ссылка устарела. Нажмите «Войти через Telegram» на сайте ещё раз.',
   },
 };
 

@@ -4,11 +4,15 @@
 // POST /bot/setup (pg_cron, `x-cron-secret`) — botni o‘zi sozlaydi: webhook, buyruqlar,
 // menyu tugmasi (Mini App), tavsif. Idempotent: webhook joyida bo‘lsa hech narsa o‘zgarmaydi.
 // `?force=1` — baribir qayta o‘rnatish. Shu sababli BOT_TOKEN qo‘shilgach bot o‘zi ishga tushadi.
+//
+// Saytga kirish: /start login_<token> → «Ha, kiraman» / «Yo‘q» (qarang: _shared/botLogin.ts).
 import { Bot, InlineKeyboard, webhookCallback, type Context } from 'grammy';
 import { admin } from '../_shared/admin.ts';
-import { botToken, webAppUrl, webhookSecret } from '../_shared/config.ts';
+import { describeDevice, isExpired, tokenFromStart } from '../_shared/botLogin.ts';
+import { botToken, sha256Hex, webAppUrl, webhookSecret } from '../_shared/config.ts';
 import { isCronRequest } from '../_shared/cron.ts';
 import { toLang } from '../_shared/lang.ts';
+import { findOrCreateUser } from '../_shared/users.ts';
 import { features, SETUP, TEXTS, type BotTexts } from './texts.ts';
 
 const WEB_APP_URL = webAppUrl();
@@ -42,12 +46,93 @@ const notifyKeyboard = (T: BotTexts, p: Prof) =>
     .row()
     .text(T.notifyPromise(p.notify_promise), 'n:pr');
 
+interface LoginRow {
+  id: string;
+  status: string;
+  expires_at: string;
+  telegram_id: number | null;
+  user_agent: string | null;
+}
+
+const loginKeyboard = (T: BotTexts, id: string) =>
+  new InlineKeyboard().text(T.loginYes, `lg:ok:${id}`).row().text(T.loginNo, `lg:no:${id}`);
+
+/** Kutilayotgan, muddati o‘tmagan va shu Telegram foydalanuvchisiga tegishli (yoki hali hech kimga) */
+function usable(r: LoginRow | null, telegramId: number): r is LoginRow {
+  return (
+    !!r &&
+    r.status === 'pending' &&
+    !isExpired(r.expires_at) &&
+    (r.telegram_id === null || Number(r.telegram_id) === telegramId)
+  );
+}
+
 function createBot(token: string): Bot {
   const bot = new Bot(token);
 
   bot.command('start', async (ctx) => {
     const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
-    return ctx.reply(T.start, { reply_markup: openKeyboard(T) });
+    const loginToken = tokenFromStart(typeof ctx.match === 'string' ? ctx.match : '');
+    if (!loginToken || !ctx.from || ctx.chat.type !== 'private') {
+      return ctx.reply(T.start, { reply_markup: openKeyboard(T) });
+    }
+
+    // Saytga kirish so‘rovi: avval shu Telegram foydalanuvchisiga bog‘laymiz, keyin so‘raymiz
+    const db = admin();
+    const { data } = await db
+      .from('login_requests')
+      .select('id, status, expires_at, telegram_id, user_agent')
+      .eq('token_hash', await sha256Hex(loginToken))
+      .maybeSingle();
+    const row = data as LoginRow | null;
+    if (!usable(row, ctx.from.id)) return ctx.reply(T.loginExpired);
+    if (row.telegram_id === null) {
+      const { data: bound } = await db
+        .from('login_requests')
+        .update({ telegram_id: ctx.from.id })
+        .eq('id', row.id)
+        .is('telegram_id', null)
+        .select('id')
+        .maybeSingle();
+      if (!bound) return ctx.reply(T.loginExpired);
+    }
+    return ctx.reply(T.loginAsk(describeDevice(row.user_agent)), {
+      reply_markup: loginKeyboard(T, row.id),
+    });
+  });
+
+  bot.callbackQuery(/^lg:(ok|no):([0-9a-f-]{36})$/, async (ctx) => {
+    const from = ctx.from;
+    const T = textsFor(await profileOf(from.id), from);
+    const ok = ctx.match[1] === 'ok';
+    const id = ctx.match[2]!;
+    const db = admin();
+    const { data } = await db
+      .from('login_requests')
+      .select('id, status, expires_at, telegram_id, user_agent')
+      .eq('id', id)
+      .maybeSingle();
+    const row = data as LoginRow | null;
+    if (!usable(row, from.id) || row.telegram_id === null) {
+      await ctx.answerCallbackQuery({ text: T.loginExpired });
+      return ctx.editMessageText(T.loginExpired).catch(() => {});
+    }
+
+    let userId: string | null = null;
+    if (ok) {
+      // Yangi foydalanuvchi bo‘lsa — shu yerda ro‘yxatdan o‘tadi (profil + brigada)
+      userId = (await findOrCreateUser(from)).userId;
+    }
+    const { data: done } = await db
+      .from('login_requests')
+      .update(ok ? { status: 'confirmed', user_id: userId } : { status: 'rejected' })
+      .eq('id', id)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle();
+    const text = !done ? T.loginExpired : ok ? T.loginDone : T.loginCancelled;
+    await ctx.answerCallbackQuery({ text: ok && done ? T.saved : undefined });
+    return ctx.editMessageText(text).catch(() => {});
   });
 
   bot.command('eslatmalar', async (ctx) => {

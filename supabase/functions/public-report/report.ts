@@ -29,18 +29,7 @@ export interface SharedView {
   sites: SharedSite[];
 }
 
-export function clientIp(req: Request): string {
-  const xf = req.headers.get('x-forwarded-for');
-  return (xf?.split(',')[0] ?? req.headers.get('x-real-ip') ?? 'unknown').trim();
-}
-
-/** IP xom holda saqlanmasin */
-export async function hashKey(s: string): Promise<string> {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return Array.from(new Uint8Array(d).slice(0, 12), (b) => b.toString(16).padStart(2, '0')).join(
-    '',
-  );
-}
+export { clientIp, hashKey } from '../_shared/ip.ts';
 
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

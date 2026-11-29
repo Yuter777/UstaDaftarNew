@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, watch } from 'vue';
-import { getRepo, type AuthProvider, type Session } from '@/data';
+import { getRepo, type AuthProvider, type Session, type SignInOptions } from '@/data';
 import { useSettingsStore } from './settings';
 
 export const useAuthStore = defineStore('auth', () => {
@@ -40,8 +40,8 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function signIn(provider: AuthProvider): Promise<void> {
-    session.value = await repo.signIn(provider);
+  async function signIn(provider: AuthProvider, opts?: SignInOptions): Promise<void> {
+    session.value = await repo.signIn(provider, opts);
     syncLang(session.value);
   }
 

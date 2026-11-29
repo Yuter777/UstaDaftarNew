@@ -294,6 +294,13 @@ export default {
     telegram: 'Telegram orqali kirish',
     google: 'Google orqali kirish',
     privacy: 'Maxfiylik siyosati',
+    tgWaitTitle: 'Telegram’da tasdiqlang',
+    tgStep1: 'Telegram’da Usta Daftar boti ochiladi — «Start» ni bosing',
+    tgStep2: '«✅ Ha, kiraman» tugmasini bosing va shu yerga qayting',
+    tgOpen: 'Telegram’ni ochish',
+    tgWaiting: 'Tasdiqlash kutilmoqda…',
+    tgExpired: 'Vaqt tugadi. Qaytadan bosing',
+    tgRejected: 'Kirish bekor qilindi',
   },
   excel: {
     attendance: 'Davomat',

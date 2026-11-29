@@ -11,7 +11,7 @@ supabase/
   migrations/          jadvallar, RLS, rate limit, eslatmalar + pg_cron
   tests/               pgTAP testlari (RLS, rate limit, eslatmalar)
   functions/
-    auth-telegram/     Telegram initData / Login Widget → Supabase sessiya
+    auth-telegram/     Telegram: Mini App initData / saytga bot orqali kirish → Supabase sessiya
     bot/               Telegram bot webhook (grammY)
     fx-rate/           Markaziy bank USD kursi (fx_rates keshi bilan)
     public-report/     /share/:token uchun ommaviy hisobot (faqat o‘qish, 30 so‘rov/daqiqa/IP)
@@ -70,7 +70,7 @@ Qat’iy `text-[18px]` ishlatmang.
 ### Supabase rejim
 
 - Telegram ichida avtomatik kirish (`initData` → `auth-telegram` → `verifyOtp`).
-- Brauzerda: Telegram Login Widget (popup) yoki Google.
+- Brauzerda: Telegram (bot orqali tasdiqlash, raqam kiritilmaydi) yoki Google.
 - Yozishlar **optimistic** va **offline navbat** orqali: internet yo‘q bo‘lsa amal `localStorage`’da
   qoladi va internet qaytganda (yoki har 20 soniyada) yuboriladi. Oxirgi yuklangan ma’lumot ham
   saqlanadi — ilova internetsiz ham ochiladi.
@@ -99,13 +99,11 @@ CRON_SECRET=...
 
 **apps/web** (Vercel → Environment Variables):
 
-| Nomi                     | Tavsif                                                                      |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `VITE_DATA_SOURCE`       | `supabase`                                                                  |
-| `VITE_SUPABASE_URL`      | `https://<ref>.supabase.co`                                                 |
-| `VITE_SUPABASE_ANON_KEY` | anon (publishable) kalit                                                    |
-| `VITE_BOT_USERNAME`      | bot username, `@`siz                                                        |
-| `VITE_BOT_ID`            | ixtiyoriy: bot ID (Login Widget); berilmasa `auth-telegram` GET’dan olinadi |
+| Nomi                     | Tavsif                      |
+| ------------------------ | --------------------------- |
+| `VITE_DATA_SOURCE`       | `supabase`                  |
+| `VITE_SUPABASE_URL`      | `https://<ref>.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | anon (publishable) kalit    |
 
 **Supabase secrets** (Dashboard → Edge Functions → Secrets yoki `supabase secrets set ...`).
 `SUPABASE_URL` va `SUPABASE_SERVICE_ROLE_KEY` avtomatik beriladi. **Majburiysi faqat `BOT_TOKEN`** —
@@ -147,8 +145,9 @@ qolganlari berilmasa xavfsiz standart qiymat ishlatiladi (`supabase/functions/_s
    select public.invoke_bot_setup(true);   -- true = baribir qayta o‘rnatish
    select status_code, content from net._http_response order by id desc limit 1;
    ```
-   Login Widget (oddiy brauzerda Telegram bilan kirish) uchun BotFather’da `/setdomain` → sayt
-   domeni. `VITE_BOT_ID` berilmasa sayt bot ID’ni `auth-telegram` (GET) dan oladi.
+   **Saytga Telegram bilan kirish** (Telegram’dan tashqarida) — bot orqali, telefon raqamsiz:
+   sayt `auth-telegram { mode: 'bot-start' }` → `t.me/<bot>?start=login_<token>` → botda
+   «✅ Ha, kiraman» → sayt `bot-poll` bilan sessiya oladi (`login_requests`, 5 daqiqa, bir marta).
    Qo‘lda variant ham bor: `pnpm bot:setup` (`scripts/set-bot-commands.ts`).
 7. **Tekshirish:** botga `/start` → "Daftarni ochish"; Pul yozishda `$` — cbu.uz kursi chiqishi;
    eslatmani qo‘lda sinash:

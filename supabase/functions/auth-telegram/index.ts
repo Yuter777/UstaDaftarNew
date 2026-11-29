@@ -1,76 +1,99 @@
-// auth-telegram — Telegram (Mini App initData yoki Login Widget) orqali kirish.
-// POST { mode: 'webapp', initData } | { mode: 'widget', data: {...} }
-// → { token_hash } — frontend `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })` qiladi.
-// GET → { bot_id } — brauzerdagi Login Widget uchun (maxfiy emas; VITE_BOT_ID berilmagan bo‘lsa).
+// auth-telegram — Telegram orqali kirish.
+//   POST { mode: 'webapp', initData }  — Mini App ichida (Telegram imzosi tekshiriladi)
+//   POST { mode: 'widget', data }      — eski Login Widget (eski kesh uchun qoldirilgan)
+//     → { token_hash } — frontend `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })`
+//   POST { mode: 'bot-start' }         — saytda: bot havolasi (t.me/<bot>?start=login_<token>)
+//     → { token, url, expires_in }     (IP bo‘yicha 10 ta / 10 daqiqa)
+//   POST { mode: 'bot-poll', token }   — sayt kutadi: botda «Ha, kiraman» bosildimi
+//     → { status: 'pending' | 'rejected' | 'expired' } | { status: 'ok', token_hash } (bir marta)
 import { admin } from '../_shared/admin.ts';
-import { botIdOf, botToken } from '../_shared/config.ts';
-import { json, preflight } from '../_shared/cors.ts';
-import { toLang } from '../_shared/lang.ts';
 import {
-  fullName,
-  verifyInitData,
-  verifyWidget,
-  type TelegramUser,
-  type VerifyResult,
-} from '../_shared/telegram.ts';
+  isExpired,
+  LOGIN_PREFIX,
+  LOGIN_TOKEN_RE,
+  LOGIN_TTL_SEC,
+  newLoginToken,
+} from '../_shared/botLogin.ts';
+import { botToken, sha256Hex } from '../_shared/config.ts';
+import { json, preflight } from '../_shared/cors.ts';
+import { clientIp, hashKey } from '../_shared/ip.ts';
+import { verifyInitData, verifyWidget, type VerifyResult } from '../_shared/telegram.ts';
+import { findOrCreateUser, magicTokenHash } from '../_shared/users.ts';
 
-const EMAIL_DOMAIN = 'users.ustadaftar.uz';
+let botUsername: string | null = null;
 
-export function emailFor(telegramId: number): string {
-  return `tg${telegramId}@${EMAIL_DOMAIN}`;
+/** Bot username (getMe, bir marta) */
+async function usernameOf(token: string): Promise<string> {
+  if (botUsername) return botUsername;
+  const res = await fetch(`https://api.telegram.org/bot${token}/getMe`, {
+    signal: AbortSignal.timeout(8000),
+  });
+  const j = (await res.json()) as { ok: boolean; result?: { username?: string } };
+  if (!j.ok || !j.result?.username) throw new Error('getMe xato');
+  botUsername = j.result.username;
+  return botUsername;
 }
 
-/** profiles.telegram_id bo‘yicha foydalanuvchini topadi yoki yaratadi; auth user id qaytaradi */
-async function findOrCreateUser(u: TelegramUser): Promise<{ userId: string; email: string }> {
+async function botStart(req: Request, token: string): Promise<Response> {
   const db = admin();
-  const name = fullName(u);
-  const lang = toLang(u.language_code);
+  const { data: allowed, error: rlErr } = await db.rpc('hit_rate_limit', {
+    p_key: `bl:${await hashKey(clientIp(req))}`,
+    p_limit: 10,
+    p_window_sec: 600,
+  });
+  if (rlErr) console.error('rate limit', rlErr);
+  if (allowed === false) return json(req, { error: 'rate_limited' }, 429, { 'Retry-After': '600' });
 
-  const { data: prof, error: pe } = await db
-    .from('profiles')
-    .select('id')
-    .eq('telegram_id', u.id)
+  const loginToken = newLoginToken();
+  const { error } = await db.from('login_requests').insert({
+    token_hash: await sha256Hex(loginToken),
+    expires_at: new Date(Date.now() + LOGIN_TTL_SEC * 1000).toISOString(),
+    user_agent: (req.headers.get('user-agent') ?? '').slice(0, 300) || null,
+  });
+  if (error) throw error;
+  const url = `https://t.me/${await usernameOf(token)}?start=${LOGIN_PREFIX}${loginToken}`;
+  return json(req, { token: loginToken, url, expires_in: LOGIN_TTL_SEC });
+}
+
+async function botPoll(req: Request, loginToken: unknown): Promise<Response> {
+  if (typeof loginToken !== 'string' || !LOGIN_TOKEN_RE.test(loginToken)) {
+    return json(req, { status: 'expired' });
+  }
+  const db = admin();
+  const { data: row, error } = await db
+    .from('login_requests')
+    .select('id, status, expires_at')
+    .eq('token_hash', await sha256Hex(loginToken))
     .maybeSingle();
-  if (pe) throw pe;
-
-  if (prof) {
-    // ism/username Telegram’da o‘zgargan bo‘lishi mumkin
-    await db
-      .from('profiles')
-      .update({ telegram_username: u.username ?? null, ...(name ? { full_name: name } : {}) })
-      .eq('id', prof.id);
-    const { data: au, error: ae } = await db.auth.admin.getUserById(prof.id);
-    if (ae || !au.user?.email) throw ae ?? new Error('auth user topilmadi');
-    return { userId: prof.id, email: au.user.email };
+  if (error) throw error;
+  if (!row || row.status === 'used') return json(req, { status: 'expired' });
+  if (row.status === 'rejected') return json(req, { status: 'rejected' });
+  if (row.status === 'pending') {
+    return json(req, { status: isExpired(row.expires_at) ? 'expired' : 'pending' });
   }
 
-  const email = emailFor(u.id);
-  const { data: created, error: ce } = await db.auth.admin.createUser({
-    email,
-    email_confirm: true,
-    user_metadata: {
-      telegram_id: u.id,
-      telegram_username: u.username ?? null,
-      full_name: name || null,
-      lang,
-    },
-  });
-  if (ce || !created.user) throw ce ?? new Error('createUser xato');
-  // Trigger profil + brigadani yaratdi
-  return { userId: created.user.id, email };
+  // confirmed → bir marta ishlatiladi (parallel so‘rovda faqat bittasi yutadi)
+  const { data: used, error: ue } = await db
+    .from('login_requests')
+    .update({ status: 'used' })
+    .eq('id', row.id)
+    .eq('status', 'confirmed')
+    .select('user_id')
+    .maybeSingle();
+  if (ue) throw ue;
+  if (!used?.user_id) return json(req, { status: 'expired' });
+
+  const { data: au, error: ae } = await db.auth.admin.getUserById(used.user_id);
+  if (ae || !au.user?.email) throw ae ?? new Error('auth user topilmadi');
+  return json(req, { status: 'ok', token_hash: await magicTokenHash(au.user.email) });
 }
 
 Deno.serve(async (req) => {
   const pf = preflight(req);
   if (pf) return pf;
-  if (req.method === 'GET') {
-    const t = botToken();
-    if (!t) return json(req, { error: 'not_configured' }, 503);
-    return json(req, { bot_id: botIdOf(t) }, 200, { 'Cache-Control': 'public, max-age=3600' });
-  }
   if (req.method !== 'POST') return json(req, { error: 'method' }, 405);
 
-  let body: { mode?: string; initData?: string; data?: Record<string, unknown> };
+  let body: { mode?: string; initData?: string; data?: Record<string, unknown>; token?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -80,6 +103,10 @@ Deno.serve(async (req) => {
   try {
     const token = botToken();
     if (!token) return json(req, { error: 'not_configured' }, 503);
+
+    if (body.mode === 'bot-start') return await botStart(req, token);
+    if (body.mode === 'bot-poll') return await botPoll(req, body.token);
+
     let res: VerifyResult;
     if (body.mode === 'webapp' && typeof body.initData === 'string') {
       res = await verifyInitData(body.initData, token);
@@ -91,13 +118,7 @@ Deno.serve(async (req) => {
     if (!res.ok) return json(req, { error: res.reason }, 401);
 
     const { email } = await findOrCreateUser(res.user);
-    const { data: link, error: le } = await admin().auth.admin.generateLink({
-      type: 'magiclink',
-      email,
-    });
-    if (le || !link.properties?.hashed_token) throw le ?? new Error('generateLink xato');
-
-    return json(req, { token_hash: link.properties.hashed_token });
+    return json(req, { token_hash: await magicTokenHash(email) });
   } catch (e) {
     console.error('auth-telegram', e);
     return json(req, { error: 'server' }, 500);

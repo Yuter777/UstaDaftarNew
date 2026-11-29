@@ -295,6 +295,13 @@ export default {
     telegram: 'Войти через Telegram',
     google: 'Войти через Google',
     privacy: 'Политика конфиденциальности',
+    tgWaitTitle: 'Подтвердите в Telegram',
+    tgStep1: 'В Telegram откроется бот Usta Daftar — нажмите «Start»',
+    tgStep2: 'Нажмите «✅ Да, войти» и вернитесь сюда',
+    tgOpen: 'Открыть Telegram',
+    tgWaiting: 'Ждём подтверждения…',
+    tgExpired: 'Время вышло. Нажмите ещё раз',
+    tgRejected: 'Вход отменён',
   },
   excel: {
     attendance: 'Табель',

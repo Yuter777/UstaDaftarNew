@@ -1,10 +1,10 @@
 import { paths } from '@/router/paths';
 import type { User } from '@supabase/supabase-js';
-import { i18n, isLocale, type Locale } from '@/i18n';
+import { isLocale, type Locale } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { telegram } from '@/lib/telegram';
-import { telegramWidgetAuth } from '@/lib/telegramLogin';
-import type { AuthProvider, Session } from './repo';
+import { AuthCancelledError, BotLoginError } from './authErrors';
+import type { AuthProvider, Session, SignInOptions } from './repo';
 
 /** Joriy foydalanuvchining brigadasi (keshlanadi — har so‘rovda kerak) */
 let teamIdCache: { userId: string; teamId: string; telegramId: number | null } | null = null;
@@ -94,15 +94,67 @@ async function buildSession(user: User): Promise<Session> {
   };
 }
 
-async function exchange(body: Record<string, unknown>): Promise<Session> {
-  const sb = supabase();
-  const { data, error } = await sb.functions.invoke<{ token_hash?: string }>('auth-telegram', {
-    body,
-  });
-  if (error || !data?.token_hash) throw error ?? new Error('auth-telegram');
-  const v = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: 'magiclink' });
+/** auth-telegram bergan bir martalik token → Supabase sessiya */
+async function sessionFromTokenHash(tokenHash: string): Promise<Session> {
+  const v = await supabase().auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
   if (v.error || !v.data.user) throw v.error ?? new Error('verifyOtp');
   return buildSession(v.data.user);
+}
+
+async function exchange(body: Record<string, unknown>): Promise<Session> {
+  const { data, error } = await supabase().functions.invoke<{ token_hash?: string }>(
+    'auth-telegram',
+    { body },
+  );
+  if (error || !data?.token_hash) throw error ?? new Error('auth-telegram');
+  return sessionFromTokenHash(data.token_hash);
+}
+
+/** ms kutadi; sahifaga qaytilsa (Telegram’dan) darhol davom etadi; bekor qilinsa — xato */
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new AuthCancelledError());
+    const done = (fn: () => void) => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      signal?.removeEventListener('abort', onAbort);
+      fn();
+    };
+    const timer = setTimeout(() => done(resolve), ms);
+    const onVisible = () => document.visibilityState === 'visible' && done(resolve);
+    const onAbort = () => done(() => reject(new AuthCancelledError()));
+    document.addEventListener('visibilitychange', onVisible);
+    signal?.addEventListener('abort', onAbort);
+  });
+}
+
+/**
+ * Saytda Telegram bilan kirish — bot orqali (telefon raqam so‘ralmaydi):
+ * havola → botda «Ha, kiraman» → sahifa har 2 soniyada so‘raydi → sessiya.
+ */
+async function signInViaBot(opts: SignInOptions = {}): Promise<Session> {
+  const sb = supabase();
+  const start = await sb.functions.invoke<{ token?: string; url?: string; expires_in?: number }>(
+    'auth-telegram',
+    { body: { mode: 'bot-start' } },
+  );
+  const { token, url } = start.data ?? {};
+  if (start.error || !token || !url) throw start.error ?? new Error('bot-start');
+  opts.onBotLink?.(url);
+
+  const deadline = Date.now() + (start.data?.expires_in ?? 300) * 1000;
+  while (Date.now() < deadline) {
+    await pause(2000, opts.signal);
+    const r = await sb.functions.invoke<{ status?: string; token_hash?: string }>('auth-telegram', {
+      body: { mode: 'bot-poll', token },
+    });
+    const status = r.data?.status;
+    if (status === 'ok' && r.data?.token_hash) return sessionFromTokenHash(r.data.token_hash);
+    if (status === 'rejected') throw new BotLoginError('rejected');
+    if (status === 'expired') throw new BotLoginError('expired');
+    // pending yoki internet uzildi — kutishda davom
+  }
+  throw new BotLoginError('expired');
 }
 
 function signInWebApp(): Promise<Session> {
@@ -132,12 +184,9 @@ export async function getSession(): Promise<Session | null> {
   return sessionFor(user);
 }
 
-export async function signIn(provider: AuthProvider): Promise<Session> {
+export async function signIn(provider: AuthProvider, opts?: SignInOptions): Promise<Session> {
   if (provider === 'telegram') {
-    if (telegram.isInside) return signInWebApp();
-    // Telegram oynasida krill alohida til emas — o‘zbekcha ochiladi
-    const widget = await telegramWidgetAuth(i18n.global.locale.value === 'ru' ? 'ru' : 'uz');
-    return exchange({ mode: 'widget', data: widget });
+    return telegram.isInside ? signInWebApp() : signInViaBot(opts);
   }
   // Google: sahifa Google’ga yo‘naltiriladi, qaytgach getSession() sessiyani oladi
   const next = new URLSearchParams(window.location.search).get('next') ?? '/';

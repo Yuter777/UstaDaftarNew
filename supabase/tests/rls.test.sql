@@ -2,7 +2,7 @@
 -- Ishga tushirish: `supabase test db` (lokal stack yoqilgan bo‘lishi kerak).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(26);
 
 -- ---------- tayyorgarlik (superuser sifatida) ----------
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -99,6 +99,12 @@ select throws_ok(
   '42501', null, 'telegram_id ni foydalanuvchi o‘zgartira olmaydi'
 );
 
+-- login_requests — faqat service role (bot orqali kirish so‘rovlari)
+select throws_ok(
+  $$ select count(*) from public.login_requests $$,
+  '42501', null, 'authenticated login_requests ni o‘qiy olmaydi'
+);
+
 -- ---------- anon sifatida ----------
 reset role;
 set local role anon;
@@ -110,6 +116,10 @@ select throws_ok(
 select throws_ok(
   $$ select count(*) from public.workers $$,
   '42501', null, 'anon workers ni o‘qiy olmaydi'
+);
+select throws_ok(
+  $$ select count(*) from public.login_requests $$,
+  '42501', null, 'anon login_requests ni o‘qiy olmaydi'
 );
 
 -- ---------- superuser: B ma’lumotlari buzilmaganini tekshirish ----------

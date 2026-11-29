@@ -36,16 +36,9 @@ interface TgWebApp {
   };
 }
 
-interface TgLogin {
-  auth(
-    options: { bot_id: string; request_access?: 'write'; lang?: string },
-    callback: (data: Record<string, unknown> | false) => void,
-  ): void;
-}
-
 declare global {
   interface Window {
-    Telegram?: { WebApp?: TgWebApp; Login?: TgLogin };
+    Telegram?: { WebApp?: TgWebApp };
   }
 }
 
