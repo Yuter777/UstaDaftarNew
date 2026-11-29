@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { dataSource, type AuthProvider } from '@/data';
 import { telegram } from '@/lib/telegram';
+import { googleEnabled, loadAuthProviders } from '@/lib/authProviders';
 import { AuthCancelledError, preloadTelegramWidget } from '@/lib/telegramLogin';
 import { useAuthStore } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
@@ -27,6 +28,7 @@ function next() {
 onMounted(async () => {
   // Oddiy brauzerda Telegram popup darhol ochilishi uchun skript oldindan yuklanadi
   if (dataSource === 'supabase' && !telegram.isInside) preloadTelegramWidget().catch(() => {});
+  loadAuthProviders();
   await auth.init();
   if (auth.session) router.replace(next());
 });
@@ -57,7 +59,12 @@ async function signIn(p: AuthProvider) {
       <BigButton :disabled="busy" @click="signIn('telegram')">
         <Send :size="22" :stroke-width="2.25" />{{ t('login.telegram') }}
       </BigButton>
-      <BigButton variant="secondary" :disabled="busy" @click="signIn('google')">
+      <BigButton
+        v-if="googleEnabled"
+        variant="secondary"
+        :disabled="busy"
+        @click="signIn('google')"
+      >
         <span class="text-20 font-extrabold">G</span>{{ t('login.google') }}
       </BigButton>
       <a

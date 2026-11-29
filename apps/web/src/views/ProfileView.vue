@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useExcel } from '@/composables/useExcel';
 import { useFmt } from '@/composables/useFmt';
+import { googleEnabled, loadAuthProviders } from '@/lib/authProviders';
 import { telegram } from '@/lib/telegram';
 import { useAuthStore } from '@/stores/auth';
 import { useDataStore } from '@/stores/data';
@@ -26,7 +27,10 @@ const ui = useUiStore();
 const router = useRouter();
 const excel = useExcel();
 
-onMounted(() => data.load());
+onMounted(() => {
+  data.load();
+  loadAuthProviders();
+});
 
 const initials = computed(() =>
   (data.team?.name || 'Usta Daftar')
@@ -147,7 +151,10 @@ async function logout() {
           {{ t('profile.connected') }} ✓
         </span>
       </div>
-      <div class="flex min-h-[72px] items-center gap-3 px-4 py-3">
+      <div
+        v-if="googleEnabled || auth.session?.googleLinked"
+        class="flex min-h-[72px] items-center gap-3 px-4 py-3"
+      >
         <span
           class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-20 font-extrabold"
         >
