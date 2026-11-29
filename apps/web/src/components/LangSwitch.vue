@@ -26,8 +26,8 @@ const settings = useSettingsStore();
       class="h-11 min-w-[52px] rounded-full px-3 text-16 font-bold transition-colors"
       :class="
         settings.locale === l.code
-          ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-          : 'text-muted active:bg-surface/60'
+          ? 'bg-raised text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+          : 'text-muted active:bg-raised/60'
       "
       @click="settings.choose(l.code)"
     >

@@ -67,7 +67,7 @@ const initials = computed(() => {
       </div>
       <RouterLink
         :to="paths.profile"
-        class="flex size-12 items-center justify-center rounded-full bg-ink text-17 font-bold text-white lg:hidden"
+        class="flex size-12 items-center justify-center rounded-full bg-ink text-17 font-bold text-on-ink lg:hidden"
         :aria-label="t('nav.profile')"
       >
         {{ initials }}
@@ -144,7 +144,7 @@ const initials = computed(() => {
     <RouterLink
       v-if="data.status === 'ready' && !(list.length === 0 && tab === 'active')"
       :to="paths.siteNew"
-      class="fixed right-[max(16px,calc(50vw-224px))] sm:right-[max(24px,calc(50vw-356px))] lg:hidden bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 inline-flex h-[60px] items-center gap-2 rounded-full bg-ink pr-6 pl-5 text-19 font-bold text-white shadow-[0_8px_24px_rgba(28,26,23,0.28)] active:scale-[0.97]"
+      class="fixed right-[max(16px,calc(50vw-224px))] sm:right-[max(24px,calc(50vw-356px))] lg:hidden bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 inline-flex h-[60px] items-center gap-2 rounded-full bg-ink pr-6 pl-5 text-19 font-bold text-on-ink shadow-[0_8px_24px_rgba(28,26,23,0.28)] active:scale-[0.97]"
     >
       <Plus :size="24" :stroke-width="2.5" />
       {{ t('objects.newSite') }}

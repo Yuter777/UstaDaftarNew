@@ -145,7 +145,7 @@ async function save() {
           :key="d"
           type="button"
           class="h-[48px] min-w-0 flex-1 truncate rounded-[12px] px-1 text-16 tracking-tight font-bold"
-          :class="direction === d ? 'bg-ink text-white' : 'text-muted'"
+          :class="direction === d ? 'bg-ink text-on-ink' : 'text-muted'"
           :aria-pressed="direction === d"
           @click="direction = d"
         >

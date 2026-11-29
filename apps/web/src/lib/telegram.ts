@@ -18,6 +18,10 @@ interface TgWebApp {
   expand(): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
+  setBottomBarColor?(color: string): void;
+  /** Telegram mavzusi (Bot API 6.0+) */
+  colorScheme?: 'light' | 'dark';
+  onEvent?(event: 'themeChanged', cb: () => void): void;
   openTelegramLink?(url: string): void;
   openLink?(url: string): void;
   BackButton?: {
@@ -86,8 +90,26 @@ export const telegram = {
     if (!w) return;
     safe(() => w.ready());
     safe(() => w.expand());
-    safe(() => w.setHeaderColor?.('#F4F2EE'));
-    safe(() => w.setBackgroundColor?.('#F4F2EE'));
+    // Sarlavha/fon rangini mavzu qo‘yadi (stores/settings.ts → setColors)
+  },
+
+  /** Telegram ilovasining mavzusi (faqat Telegram ichida) */
+  get colorScheme(): 'light' | 'dark' | undefined {
+    return this.isInside ? wa()?.colorScheme : undefined;
+  },
+
+  /** Telegram oynasining sarlavha, fon va pastki panel rangi — ilova foniga mos */
+  setColors(bg: string): void {
+    const w = wa();
+    if (!w || !this.isInside) return;
+    safe(() => w.setHeaderColor?.(bg));
+    safe(() => w.setBackgroundColor?.(bg));
+    safe(() => w.setBottomBarColor?.(bg));
+  },
+
+  /** Foydalanuvchi Telegram mavzusini almashtirsa */
+  onThemeChanged(cb: () => void): void {
+    safe(() => wa()?.onEvent?.('themeChanged', cb));
   },
 
   haptic(style: 'light' | 'medium' | 'heavy' = 'light'): void {

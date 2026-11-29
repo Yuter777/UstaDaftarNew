@@ -1,9 +1,45 @@
 import { defineStore } from 'pinia';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { i18n, isLocale, type Locale } from '@/i18n';
 import { telegram } from '@/lib/telegram';
 
 const KEY = 'usta-daftar:locale';
+/** index.html dagi boshlang‘ich skript ham shu kalitni o‘qiydi */
+const THEME_KEY = 'usta-daftar:theme';
+
+/** Ko‘rinish: tungi (standart), kunduzgi yoki telefon/Telegram bo‘yicha */
+export type Theme = 'dark' | 'light' | 'system';
+export const THEMES: readonly Theme[] = ['dark', 'light', 'system'];
+
+function storedTheme(): Theme {
+  try {
+    const v = localStorage.getItem(THEME_KEY);
+    return v === 'light' || v === 'system' ? v : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+/** Telegram ichida — Telegram mavzusi, aks holda telefon/brauzer sozlamasi */
+function prefersDark(): boolean {
+  const tg = telegram.colorScheme;
+  if (tg) return tg === 'dark';
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } catch {
+    return false;
+  }
+}
+
+const FALLBACK_BG = { dark: '#141311', light: '#f4f2ee' } as const;
+
+function applyTheme(t: 'dark' | 'light') {
+  const root = document.documentElement;
+  root.dataset.theme = t;
+  const bg = getComputedStyle(root).getPropertyValue('--bg').trim() || FALLBACK_BG[t];
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  telegram.setColors(bg);
+}
 
 function stored(): Locale | null {
   try {
@@ -53,5 +89,33 @@ export const useSettingsStore = defineStore('settings', () => {
     locale.value = l;
   }
 
-  return { locale, adopt, choose };
+  // --- ko‘rinish (mavzu) ---
+  const theme = ref<Theme>(storedTheme());
+  const systemDark = ref(prefersDark());
+  const effectiveTheme = computed<'dark' | 'light'>(() =>
+    theme.value === 'system' ? (systemDark.value ? 'dark' : 'light') : theme.value,
+  );
+
+  watch(effectiveTheme, applyTheme, { immediate: true });
+  watch(theme, (t) => {
+    try {
+      localStorage.setItem(THEME_KEY, t);
+    } catch {
+      /* empty */
+    }
+  });
+
+  const refreshSystem = () => (systemDark.value = prefersDark());
+  telegram.onThemeChanged(refreshSystem);
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshSystem);
+  } catch {
+    /* eski brauzer */
+  }
+
+  function setTheme(t: Theme) {
+    theme.value = t;
+  }
+
+  return { locale, adopt, choose, theme, effectiveTheme, setTheme };
 });

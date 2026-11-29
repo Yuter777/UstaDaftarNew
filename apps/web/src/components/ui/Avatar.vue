@@ -14,7 +14,7 @@ withDefaults(
       helper
         ? 'bg-accent-soft-2 text-accent-text'
         : role === 'usta'
-          ? 'bg-ink text-white'
+          ? 'bg-ink text-on-ink'
           : 'bg-chip text-ink',
       ring ? 'ring-2 ring-surface' : '',
     ]"

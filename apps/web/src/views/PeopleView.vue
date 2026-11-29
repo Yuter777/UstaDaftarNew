@@ -69,7 +69,7 @@ const formOpen = ref(false);
       </h1>
       <button
         type="button"
-        class="inline-flex h-[52px] items-center gap-2 rounded-full bg-ink px-5 text-18 font-bold text-white active:scale-[0.97]"
+        class="inline-flex h-[52px] items-center gap-2 rounded-full bg-ink px-5 text-18 font-bold text-on-ink active:scale-[0.97]"
         @click="formOpen = true"
       >
         <Plus :size="22" :stroke-width="2.5" />{{ t('people.add') }}

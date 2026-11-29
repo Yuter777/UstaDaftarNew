@@ -104,7 +104,9 @@ async function remove(id: string) {
               :key="r"
               type="button"
               class="h-[52px] rounded-[14px] border-2 text-18 font-bold"
-              :class="role === r ? 'border-ink bg-ink text-white' : 'border-line-strong bg-surface'"
+              :class="
+                role === r ? 'border-ink bg-ink text-on-ink' : 'border-line-strong bg-surface'
+              "
               :aria-pressed="role === r"
               @click="role = r"
             >

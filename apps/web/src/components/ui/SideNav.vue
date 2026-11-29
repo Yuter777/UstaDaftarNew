@@ -98,7 +98,7 @@ const initials = computed(() =>
       class="mt-auto flex items-center gap-3 rounded-[16px] bg-bg p-3 transition-colors hover:bg-chip"
     >
       <span
-        class="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-15 font-bold text-white"
+        class="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-15 font-bold text-on-ink"
       >
         {{ initials }}
       </span>

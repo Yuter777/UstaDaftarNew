@@ -49,7 +49,7 @@ defineExpose({ close });
 </script>
 
 <template>
-  <div class="relative overflow-hidden rounded-[14px] bg-accent-text">
+  <div class="relative overflow-hidden rounded-[14px] bg-danger">
     <button
       type="button"
       class="absolute inset-y-0 right-0 flex items-center justify-center text-white"

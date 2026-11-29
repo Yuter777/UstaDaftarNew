@@ -9,7 +9,7 @@ const { t } = useI18n();
 <template>
   <span
     class="inline-flex h-[22px] shrink-0 items-center rounded-full px-2 text-13 leading-none font-bold"
-    :class="role === 'usta' ? 'bg-ink text-white' : 'bg-chip text-ink'"
+    :class="role === 'usta' ? 'bg-ink text-on-ink' : 'bg-chip text-ink'"
   >
     {{ t(`role.${role}`) }}
   </span>

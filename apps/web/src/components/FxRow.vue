@@ -61,7 +61,7 @@ function apply() {
       <NumberInput v-model="draft" input-class="field !min-h-[44px]" :label="t('fx.rate')" />
       <button
         type="button"
-        class="h-[44px] shrink-0 rounded-[10px] bg-ink px-4 text-15 font-bold text-white"
+        class="h-[44px] shrink-0 rounded-[10px] bg-ink px-4 text-15 font-bold text-on-ink"
         @click="apply"
       >
         OK

@@ -25,7 +25,7 @@ withDefaults(
       },
       {
         'bg-accent text-white': variant === 'primary',
-        'bg-ink text-white': variant === 'dark',
+        'bg-ink text-on-ink': variant === 'dark',
         'border-2 border-dashed border-accent bg-transparent text-accent': variant === 'dashed',
         'border border-line-strong bg-surface text-ink': variant === 'secondary',
       },

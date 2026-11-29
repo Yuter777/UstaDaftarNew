@@ -31,8 +31,8 @@ const model = defineModel<T>({ required: true });
         size === 'sm' ? 'h-[38px] rounded-[9px] text-15' : 'h-[48px] text-17',
         model === o.value
           ? dark
-            ? 'bg-ink text-white'
-            : 'bg-surface text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+            ? 'bg-ink text-on-ink'
+            : 'bg-raised text-ink shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
           : 'text-muted',
       ]"
       @click="model = o.value"

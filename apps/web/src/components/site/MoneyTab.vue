@@ -120,7 +120,7 @@ function cardClick() {
         <div class="flex items-center gap-1">
           <span
             v-if="site.clientPromiseDate"
-            class="rounded-full bg-highlight px-3 py-1 text-15 font-bold text-ink"
+            class="rounded-full bg-highlight px-3 py-1 text-15 font-bold text-on-highlight"
           >
             {{ t('money.promise', { date: f.dm(site.clientPromiseDate) }) }}
           </span>
@@ -158,7 +158,7 @@ function cardClick() {
       <span class="text-17 font-semibold text-white/85">{{ t('money.noTotal') }}</span>
       <button
         type="button"
-        class="h-[44px] shrink-0 rounded-[10px] bg-highlight px-4 text-16 font-bold text-ink"
+        class="h-[44px] shrink-0 rounded-[10px] bg-highlight px-4 text-16 font-bold text-on-highlight"
         @click="totalOpen = true"
       >
         {{ t('money.enterTotal') }}

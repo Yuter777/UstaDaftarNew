@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { paths } from '@/router/paths';
 import { computed, onMounted, ref, watch } from 'vue';
-import { Archive, ChevronRight, Download, MessageSquare, Send } from 'lucide-vue-next';
+import {
+  Archive,
+  ChevronRight,
+  Download,
+  MessageSquare,
+  Moon,
+  Send,
+  Sun,
+  SunMoon,
+} from 'lucide-vue-next';
 import { addMonths } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -11,7 +20,7 @@ import { googleEnabled, loadAuthProviders } from '@/lib/authProviders';
 import { telegram } from '@/lib/telegram';
 import { useAuthStore } from '@/stores/auth';
 import { useDataStore } from '@/stores/data';
-import { useSettingsStore } from '@/stores/settings';
+import { THEMES, useSettingsStore, type Theme } from '@/stores/settings';
 import { useUiStore } from '@/stores/ui';
 import BottomSheet from '@/components/ui/BottomSheet.vue';
 import BigButton from '@/components/ui/BigButton.vue';
@@ -101,6 +110,19 @@ function setLang(l: Locale) {
   langOpen.value = false;
 }
 
+// --- ko‘rinish (mavzu) ---
+const themeOpen = ref(false);
+const THEME_META = {
+  dark: { icon: Moon, label: 'profile.themeDark' },
+  light: { icon: Sun, label: 'profile.themeLight' },
+  system: { icon: SunMoon, label: 'profile.themeSystem' },
+} as const;
+const curTheme = computed(() => THEME_META[settings.theme]);
+function setTheme(th: Theme) {
+  settings.setTheme(th);
+  themeOpen.value = false;
+}
+
 async function logout() {
   await auth.signOut();
   router.replace(paths.login);
@@ -139,7 +161,7 @@ async function logout() {
     <div class="card divide-y divide-line">
       <div class="flex min-h-[72px] items-center gap-3 px-4 py-3">
         <span
-          class="flex size-11 items-center justify-center rounded-[12px] bg-[#E0F2FE] text-[#0369A1]"
+          class="flex size-11 items-center justify-center rounded-[12px] bg-tg-soft text-tg-text"
         >
           <Send :size="22" :stroke-width="2.25" />
         </span>
@@ -231,6 +253,17 @@ async function logout() {
         <span class="flex-1 text-18 font-bold">{{ t('profile.lang') }}</span>
         <span class="text-16 font-semibold text-muted">{{ curLang.label }}</span>
       </button>
+      <button
+        type="button"
+        class="flex min-h-[64px] w-full items-center gap-3 px-4 text-left"
+        @click="themeOpen = true"
+      >
+        <span class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-muted">
+          <component :is="curTheme.icon" :size="22" :stroke-width="2.25" />
+        </span>
+        <span class="flex-1 text-18 font-bold">{{ t('profile.theme') }}</span>
+        <span class="text-16 font-semibold text-muted">{{ t(curTheme.label) }}</span>
+      </button>
       <div class="flex min-h-[72px] items-center gap-3 px-4 py-3" aria-disabled="true">
         <span
           class="flex size-11 items-center justify-center rounded-[12px] bg-accent-soft-2 text-accent"
@@ -313,6 +346,28 @@ async function logout() {
           @click="setLang(l.code)"
         >
           {{ l.label }}
+        </button>
+      </div>
+    </BottomSheet>
+
+    <BottomSheet v-model:open="themeOpen" :title="t('profile.theme')">
+      <div class="flex flex-col gap-2 pb-2">
+        <button
+          v-for="th in THEMES"
+          :key="th"
+          type="button"
+          class="flex min-h-[58px] items-center gap-3 rounded-[14px] border-2 px-4 text-left"
+          :class="settings.theme === th ? 'border-accent bg-accent-soft' : 'border-line-strong'"
+          :aria-pressed="settings.theme === th"
+          @click="setTheme(th)"
+        >
+          <component :is="THEME_META[th].icon" :size="22" :stroke-width="2.25" />
+          <span class="min-w-0 flex-1">
+            <span class="block text-19 font-bold">{{ t(THEME_META[th].label) }}</span>
+            <span v-if="th === 'system'" class="block text-15 text-muted">
+              {{ t('profile.themeSystemHint') }}
+            </span>
+          </span>
         </button>
       </div>
     </BottomSheet>
