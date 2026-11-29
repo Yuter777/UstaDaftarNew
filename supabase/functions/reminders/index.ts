@@ -1,19 +1,15 @@
 // reminders — pg_cron chaqiradi (har kuni):
 //   13:00 UTC (18:00 Toshkent) { kind: 'attendance' } — bugun davomati belgilanmagan obyektlar
 //   04:00 UTC (09:00 Toshkent) { kind: 'promise' }    — mijoz bugun pul berishga va’da qilgan
-// Himoya: `x-cron-secret` = CRON_SECRET. Har bir eslatma kuniga bir marta (reminder_log).
+// Himoya: `x-cron-secret` = CRON_SECRET yoki Vault’dagi cron_secret (cron.ts).
+// Har bir eslatma kuniga bir marta (reminder_log).
 // O‘chirib qo‘yish: botda /eslatmalar (profiles.notify_*).
-import { admin, requireEnv } from '../_shared/admin.ts';
+import { admin } from '../_shared/admin.ts';
+import { botToken, webAppUrl } from '../_shared/config.ts';
+import { isCronRequest } from '../_shared/cron.ts';
 import { appUrl, sendMessage } from '../_shared/tg.ts';
 import { tashkentToday } from '../fx-rate/cbu.ts';
 import { buildMessages, type Kind, type TargetRow } from './logic.ts';
-
-function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
-}
 
 async function targets(kind: Kind, date: string): Promise<TargetRow[]> {
   const fn = kind === 'attendance' ? 'reminder_targets_attendance' : 'reminder_targets_promise';
@@ -30,8 +26,7 @@ async function targets(kind: Kind, date: string): Promise<TargetRow[]> {
 }
 
 Deno.serve(async (req) => {
-  const secret = req.headers.get('x-cron-secret') ?? '';
-  if (!safeEqual(secret, requireEnv('CRON_SECRET'))) {
+  if (!(await isCronRequest(req))) {
     return new Response('unauthorized', { status: 401 });
   }
   let kind: Kind;
@@ -43,8 +38,9 @@ Deno.serve(async (req) => {
     return new Response('bad request', { status: 400 });
   }
 
-  const token = requireEnv('BOT_TOKEN');
-  const webApp = requireEnv('WEB_APP_URL');
+  const token = botToken();
+  if (!token) return new Response('BOT_TOKEN sozlanmagan', { status: 503 });
+  const webApp = webAppUrl();
   const today = tashkentToday();
   const db = admin();
 

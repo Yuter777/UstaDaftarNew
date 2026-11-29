@@ -1,7 +1,9 @@
 // auth-telegram — Telegram (Mini App initData yoki Login Widget) orqali kirish.
 // POST { mode: 'webapp', initData } | { mode: 'widget', data: {...} }
 // → { token_hash } — frontend `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })` qiladi.
-import { admin, requireEnv } from '../_shared/admin.ts';
+// GET → { bot_id } — brauzerdagi Login Widget uchun (maxfiy emas; VITE_BOT_ID berilmagan bo‘lsa).
+import { admin } from '../_shared/admin.ts';
+import { botIdOf, botToken } from '../_shared/config.ts';
 import { json, preflight } from '../_shared/cors.ts';
 import { toLang } from '../_shared/lang.ts';
 import {
@@ -61,6 +63,11 @@ async function findOrCreateUser(u: TelegramUser): Promise<{ userId: string; emai
 Deno.serve(async (req) => {
   const pf = preflight(req);
   if (pf) return pf;
+  if (req.method === 'GET') {
+    const t = botToken();
+    if (!t) return json(req, { error: 'not_configured' }, 503);
+    return json(req, { bot_id: botIdOf(t) }, 200, { 'Cache-Control': 'public, max-age=3600' });
+  }
   if (req.method !== 'POST') return json(req, { error: 'method' }, 405);
 
   let body: { mode?: string; initData?: string; data?: Record<string, unknown> };
@@ -71,12 +78,13 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const botToken = requireEnv('BOT_TOKEN');
+    const token = botToken();
+    if (!token) return json(req, { error: 'not_configured' }, 503);
     let res: VerifyResult;
     if (body.mode === 'webapp' && typeof body.initData === 'string') {
-      res = await verifyInitData(body.initData, botToken);
+      res = await verifyInitData(body.initData, token);
     } else if (body.mode === 'widget' && body.data && typeof body.data === 'object') {
-      res = await verifyWidget(body.data, botToken);
+      res = await verifyWidget(body.data, token);
     } else {
       return json(req, { error: 'bad_request' }, 400);
     }

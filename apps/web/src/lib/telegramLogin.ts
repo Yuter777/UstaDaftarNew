@@ -14,8 +14,9 @@ export class AuthCancelledError extends Error {
 
 let loading: Promise<void> | null = null;
 
-/** Skriptni oldindan yuklab qo‘yish (bosilganda popup darhol ochilsin) */
+/** Skript va bot ID’ni oldindan yuklab qo‘yish (bosilganda popup darhol ochilsin) */
 export function preloadTelegramWidget(): Promise<void> {
+  resolveBotId().catch(() => {});
   if (window.Telegram?.Login) return Promise.resolve();
   if (loading) return loading;
   loading = new Promise<void>((resolve, reject) => {
@@ -32,11 +33,28 @@ export function preloadTelegramWidget(): Promise<void> {
   return loading;
 }
 
+let botIdPromise: Promise<string> | null = null;
+
+/** VITE_BOT_ID yoki `auth-telegram` (GET) qaytargan bot ID — tokenning ":" gacha qismi */
+function resolveBotId(): Promise<string> {
+  const fromEnv = import.meta.env.VITE_BOT_ID;
+  if (fromEnv) return Promise.resolve(fromEnv);
+  botIdPromise ??= fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/auth-telegram`)
+    .then((r) => (r.ok ? (r.json() as Promise<{ bot_id?: string }>) : {}))
+    .then((j: { bot_id?: string }) => {
+      if (!j.bot_id) throw new Error('bot ID olinmadi');
+      return j.bot_id;
+    })
+    .catch((e: unknown) => {
+      botIdPromise = null;
+      throw e;
+    });
+  return botIdPromise;
+}
+
 /** Popup ochadi; foydalanuvchi ruxsat bersa imzolangan ma’lumot qaytadi */
 export async function telegramWidgetAuth(lang: string): Promise<Record<string, unknown>> {
-  const botId = import.meta.env.VITE_BOT_ID;
-  if (!botId) throw new Error('VITE_BOT_ID sozlanmagan');
-  await preloadTelegramWidget();
+  const [botId] = await Promise.all([resolveBotId(), preloadTelegramWidget()]);
   const login = window.Telegram?.Login;
   if (!login) throw new Error('Telegram.Login yo‘q');
   return new Promise((resolve, reject) => {

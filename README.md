@@ -99,23 +99,25 @@ CRON_SECRET=...
 
 **apps/web** (Vercel → Environment Variables):
 
-| Nomi                     | Tavsif                                                                     |
-| ------------------------ | -------------------------------------------------------------------------- |
-| `VITE_DATA_SOURCE`       | `supabase`                                                                 |
-| `VITE_SUPABASE_URL`      | `https://<ref>.supabase.co`                                                |
-| `VITE_SUPABASE_ANON_KEY` | anon (publishable) kalit                                                   |
-| `VITE_BOT_USERNAME`      | bot username, `@`siz                                                       |
-| `VITE_BOT_ID`            | bot tokenining `:` gacha bo‘lgan raqami (maxfiy emas) — Login Widget uchun |
+| Nomi                     | Tavsif                                                                      |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `VITE_DATA_SOURCE`       | `supabase`                                                                  |
+| `VITE_SUPABASE_URL`      | `https://<ref>.supabase.co`                                                 |
+| `VITE_SUPABASE_ANON_KEY` | anon (publishable) kalit                                                    |
+| `VITE_BOT_USERNAME`      | bot username, `@`siz                                                        |
+| `VITE_BOT_ID`            | ixtiyoriy: bot ID (Login Widget); berilmasa `auth-telegram` GET’dan olinadi |
 
-**Supabase secrets** (`supabase secrets set ...`). `SUPABASE_URL` va `SUPABASE_SERVICE_ROLE_KEY` avtomatik beriladi.
+**Supabase secrets** (Dashboard → Edge Functions → Secrets yoki `supabase secrets set ...`).
+`SUPABASE_URL` va `SUPABASE_SERVICE_ROLE_KEY` avtomatik beriladi. **Majburiysi faqat `BOT_TOKEN`** —
+qolganlari berilmasa xavfsiz standart qiymat ishlatiladi (`supabase/functions/_shared/config.ts`).
 
-| Nomi                 | Tavsif                                                                      |
-| -------------------- | --------------------------------------------------------------------------- |
-| `BOT_TOKEN`          | @BotFather tokeni                                                           |
-| `BOT_WEBHOOK_SECRET` | o‘zingiz o‘ylab topgan 32+ belgi (webhook himoyasi)                         |
-| `WEB_APP_URL`        | sayt manzili, masalan `https://ustadaftar.uz`                               |
-| `ALLOWED_ORIGINS`    | CORS: vergul bilan, masalan `https://ustadaftar.uz` (localhost doim ruxsat) |
-| `CRON_SECRET`        | 32+ belgi; Vault’dagi `cron_secret` bilan bir xil                           |
+| Nomi                 | Majburiy | Berilmasa                                                                   |
+| -------------------- | -------- | --------------------------------------------------------------------------- |
+| `BOT_TOKEN`          | ha       | — (@BotFather tokeni)                                                       |
+| `WEB_APP_URL`        | yo‘q     | `https://usta-daftar-new.vercel.app`                                        |
+| `ALLOWED_ORIGINS`    | yo‘q     | faqat `WEB_APP_URL` origin’i (+ localhost); qo‘shimcha domen — vergul bilan |
+| `BOT_WEBHOOK_SECRET` | yo‘q     | `BOT_TOKEN`’dan sha256 bilan hosil qilinadi                                 |
+| `CRON_SECRET`        | yo‘q     | Vault’dagi `cron_secret` (migratsiya o‘zi tasodifiy yaratadi)               |
 
 **GitHub → Settings → Secrets (Actions)**, `production` environment: `SUPABASE_ACCESS_TOKEN`,
 `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF`.
@@ -127,29 +129,27 @@ CRON_SECRET=...
 1. **Supabase loyiha** (Frankfurt), Extensions: `pg_cron`, `pg_net`. Auth: Email yoqilgan,
    "Confirm email" o‘chiq, **Allow manual linking** yoqilgan. Google provider (Client ID/Secret).
    URL Configuration: Site URL va Redirect URLs ga sayt domeni (`https://ustadaftar.uz/**`).
-2. **Secrets:**
-   ```sh
-   supabase link --project-ref <ref>
-   supabase secrets set BOT_TOKEN=... BOT_WEBHOOK_SECRET=... WEB_APP_URL=https://... \
-     ALLOWED_ORIGINS=https://... CRON_SECRET=...
-   ```
+2. **Secret:** Dashboard → Edge Functions → Secrets → `BOT_TOKEN` (yoki
+   `supabase secrets set BOT_TOKEN=...`). Boshqa domen bo‘lsa `WEB_APP_URL` ham.
 3. **Migratsiya va function’lar:** GitHub → Actions → **Deploy (Supabase)** → Run workflow (`main`).
    Yoki qo‘lda: `supabase db push` va `supabase functions deploy <nom>`.
-4. **Vault** (SQL Editor, bir marta) — pg_cron eslatmalari uchun:
+4. **Vault** (SQL Editor, bir marta) — pg_cron uchun loyiha manzili (`cron_secret`’ni
+   `20261129000100_bot_autosetup` migratsiyasi o‘zi yaratadi):
    ```sql
    select vault.create_secret('https://<ref>.supabase.co', 'project_url');
-   select vault.create_secret('<CRON_SECRET bilan bir xil>', 'cron_secret');
    ```
 5. **Vercel:** repo import, Root directory `apps/web`, env o‘zgaruvchilar (yuqorida). `vercel.json`
    SPA yo‘llarini (`/share/:token` va h.k.) `index.html` ga yo‘naltiradi.
-6. **Bot:**
-   ```sh
-   BOT_TOKEN=... WEB_APP_URL=https://ustadaftar.uz \
-   WEBHOOK_URL=https://<ref>.supabase.co/functions/v1/bot BOT_WEBHOOK_SECRET=... \
-   pnpm bot:setup
+6. **Bot — o‘zi sozlanadi.** pg_cron har 10 daqiqada `bot/setup` ni chaqiradi: webhook joyida
+   bo‘lmasa (yoki token almashtirilgan bo‘lsa) webhook, buyruqlar (`/start`, `/eslatmalar`), menyu
+   tugmasi (Mini App) va tavsifni o‘rnatadi. Darhol kerak bo‘lsa (SQL Editor):
+   ```sql
+   select public.invoke_bot_setup(true);   -- true = baribir qayta o‘rnatish
+   select status_code, content from net._http_response order by id desc limit 1;
    ```
-   Bu buyruqlar (`/start`, `/eslatmalar`), menyu tugmasi (Mini App) va webhook’ni o‘rnatadi.
-   BotFather’da `/setdomain` → sayt domeni (Login Widget uchun).
+   Login Widget (oddiy brauzerda Telegram bilan kirish) uchun BotFather’da `/setdomain` → sayt
+   domeni. `VITE_BOT_ID` berilmasa sayt bot ID’ni `auth-telegram` (GET) dan oladi.
+   Qo‘lda variant ham bor: `pnpm bot:setup` (`scripts/set-bot-commands.ts`).
 7. **Tekshirish:** botga `/start` → "Daftarni ochish"; Pul yozishda `$` — cbu.uz kursi chiqishi;
    eslatmani qo‘lda sinash:
    ```sql

@@ -1,10 +1,22 @@
-// CORS: faqat o‘z domenimiz (ALLOWED_ORIGINS, vergul bilan) + localhost / 127.0.0.1.
+// CORS: faqat o‘z domenimiz (WEB_APP_URL + ALLOWED_ORIGINS, vergul bilan) + localhost / 127.0.0.1.
+import { webAppUrl } from './config.ts';
 
-function allowedOrigins(): string[] {
-  return (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+/** ALLOWED_ORIGINS (vergul bilan) + sayt (WEB_APP_URL) origin’i */
+export function buildAllowedOrigins(raw: string | undefined, webApp: string): string[] {
+  const list = (raw ?? '')
     .split(',')
     .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean);
+  try {
+    list.push(new URL(webApp).origin);
+  } catch {
+    // noto‘g‘ri WEB_APP_URL — faqat ALLOWED_ORIGINS
+  }
+  return list;
+}
+
+function allowedOrigins(): string[] {
+  return buildAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'), webAppUrl());
 }
 
 export function isAllowedOrigin(origin: string | null, list = allowedOrigins()): boolean {

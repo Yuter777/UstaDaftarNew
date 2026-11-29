@@ -1,4 +1,5 @@
 // Bot matnlari — qisqa; o‘zbek (lotin), ўзбек (кирилл), rus.
+import type { LanguageCode } from 'grammy/types';
 import type { Lang } from '../_shared/lang.ts';
 
 export interface BotTexts {
@@ -46,6 +47,45 @@ export const TEXTS: Record<Lang, BotTexts> = {
     saved: 'Сохранено',
   },
 };
+
+/**
+ * Bot profili (`/bot/setup` o‘rnatadi): buyruqlar, tavsif, menyu tugmasi.
+ * Birinchisi — standart (til kodisiz); Telegram `language_code` krillni ajratmaydi, shuning uchun
+ * o‘zbekcha faqat lotinda.
+ */
+export const SETUP: {
+  languageCode?: LanguageCode;
+  commands: { command: string; description: string }[];
+  shortDescription: string;
+  description: string;
+  menuButton: string;
+}[] = [
+  {
+    commands: [
+      { command: 'start', description: 'Daftarni ochish' },
+      { command: 'eslatmalar', description: 'Eslatmalarni yoqish / o‘chirish' },
+    ],
+    shortDescription: 'Ustalar uchun davomat va hisob daftari',
+    description:
+      'Usta Daftar — qurilish va pardoz brigadasi uchun davomat va hisob-kitob.\n' +
+      'Obyektlar, odamlar, kunlik davomat, avans va to‘lovlar — hammasi bitta daftarda.\n\n' +
+      '«Boshlash» tugmasini bosing.',
+    menuButton: 'Daftar',
+  },
+  {
+    languageCode: 'ru',
+    commands: [
+      { command: 'start', description: 'Открыть дафтар' },
+      { command: 'eslatmalar', description: 'Напоминания' },
+    ],
+    shortDescription: 'Табель и расчёты для мастеров',
+    description:
+      'Usta Daftar — табель и расчёты для строительной и отделочной бригады.\n' +
+      'Объекты, люди, ежедневный табель, авансы и оплаты — всё в одном дафтаре.\n\n' +
+      'Нажмите «Запустить».',
+    menuButton: 'Daftar',
+  },
+];
 
 /** Keyinroq: guruhda "keldim / kelmadim / ketaman" orqali avtomatik davomat */
 export const features = {
