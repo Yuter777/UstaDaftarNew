@@ -21,6 +21,8 @@ export interface BotTexts {
 }
 
 const mark = (on: boolean) => (on ? '✅' : '⬜️');
+/** Qatorlarni yig‘ish (false — tushirib qoldiriladi) */
+const lines = (...xs: (string | false)[]) => xs.filter((x) => x !== false).join('\n');
 
 export const TEXTS: Record<Lang, BotTexts> = {
   uz: {
@@ -33,14 +35,12 @@ export const TEXTS: Record<Lang, BotTexts> = {
     noProfile: 'Avval daftarni bir marta oching.',
     saved: 'Saqlandi',
     loginAsk: (d) =>
-      `Usta Daftar saytiga kirasizmi?${
-        d
-          ? `
-Qurilma: ${d}`
-          : ''
-      }
-
-` + 'Saytda «Telegram orqali kirish»ni o‘zingiz bosmagan bo‘lsangiz — «Yo‘q» ni bosing.',
+      lines(
+        'Usta Daftar saytiga kirasizmi?',
+        !!d && `Qurilma: ${d}`,
+        '',
+        'Saytda «Telegram orqali kirish»ni o‘zingiz bosmagan bo‘lsangiz — «Yo‘q» ni bosing.',
+      ),
     loginYes: '✅ Ha, kiraman',
     loginNo: 'Yo‘q',
     loginDone: '✅ Tasdiqlandi. Saytga qayting — daftar o‘zi ochiladi.',
@@ -57,14 +57,12 @@ Qurilma: ${d}`
     noProfile: 'Аввал дафтарни бир марта очинг.',
     saved: 'Сақланди',
     loginAsk: (d) =>
-      `Usta Daftar сайтига кирасизми?${
-        d
-          ? `
-Қурилма: ${d}`
-          : ''
-      }
-
-` + 'Сайтда «Telegram орқали кириш»ни ўзингиз босмаган бўлсангиз — «Йўқ» ни босинг.',
+      lines(
+        'Usta Daftar сайтига кирасизми?',
+        !!d && `Қурилма: ${d}`,
+        '',
+        'Сайтда «Telegram орқали кириш»ни ўзингиз босмаган бўлсангиз — «Йўқ» ни босинг.',
+      ),
     loginYes: '✅ Ҳа, кираман',
     loginNo: 'Йўқ',
     loginDone: '✅ Тасдиқланди. Сайтга қайтинг — дафтар ўзи очилади.',
@@ -81,14 +79,12 @@ Qurilma: ${d}`
     noProfile: 'Сначала откройте дафтар один раз.',
     saved: 'Сохранено',
     loginAsk: (d) =>
-      `Войти на сайт Usta Daftar?${
-        d
-          ? `
-Устройство: ${d}`
-          : ''
-      }
-
-` + 'Если вы не нажимали «Войти через Telegram» на сайте — нажмите «Нет».',
+      lines(
+        'Войти на сайт Usta Daftar?',
+        !!d && `Устройство: ${d}`,
+        '',
+        'Если вы не нажимали «Войти через Telegram» на сайте — нажмите «Нет».',
+      ),
     loginYes: '✅ Да, войти',
     loginNo: 'Нет',
     loginDone: '✅ Подтверждено. Вернитесь на сайт — дафтар откроется сам.',

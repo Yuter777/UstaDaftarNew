@@ -17,11 +17,6 @@ export function botToken(): string | null {
   return Deno.env.get('BOT_TOKEN')?.trim() || null;
 }
 
-/** Bot ID — tokenning ":" gacha qismi (maxfiy emas, Login Widget uchun) */
-export function botIdOf(token: string): string {
-  return token.split(':')[0];
-}
-
 export async function sha256Hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');

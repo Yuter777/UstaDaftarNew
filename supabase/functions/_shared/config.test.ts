@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertMatch, assertNotEquals } from '@std/assert';
-import { botIdOf, DEFAULT_WEB_APP_URL, safeEqual, webAppUrl, webhookSecret } from './config.ts';
+import { DEFAULT_WEB_APP_URL, safeEqual, webAppUrl, webhookSecret } from './config.ts';
 import { buildAllowedOrigins, isAllowedOrigin } from './cors.ts';
 
 Deno.test('webAppUrl: standart qiymat, oxiridagi "/" olib tashlanadi', () => {
@@ -15,8 +15,7 @@ Deno.test('webhookSecret: tokendan hosil qilinadi, Telegram formatiga mos', asyn
   assertEquals(await webhookSecret('123:AAA', ' qolda-berilgan '), 'qolda-berilgan');
 });
 
-Deno.test('botIdOf va safeEqual', () => {
-  assertEquals(botIdOf('7000000001:AAH-xyz'), '7000000001');
+Deno.test('safeEqual', () => {
   assert(safeEqual('abc', 'abc'));
   assert(!safeEqual('abc', 'abd'));
   assert(!safeEqual('abc', 'abcd'));
