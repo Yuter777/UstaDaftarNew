@@ -51,6 +51,25 @@ function upsert<T>(list: T[], item: T, match: (x: T) => boolean): void {
   else list.push(item);
 }
 
+/** Davomat ro‘yxatiga kutilayotgan amalni qo‘llash; davomatga oid bo‘lmagan amal o‘zgartirmaydi */
+export function applyAttendanceOp(list: Attendance[], op: Op): Attendance[] {
+  if (op.kind === 'att') {
+    const { objectId, workerId, date } = op.att;
+    upsert(
+      list,
+      op.att,
+      (x) => x.objectId === objectId && x.workerId === workerId && x.date === date,
+    );
+    return list;
+  }
+  if (op.kind === 'attDel') {
+    return list.filter(
+      (x) => !(x.objectId === op.objectId && x.workerId === op.workerId && x.date === op.date),
+    );
+  }
+  return list;
+}
+
 /** Kutilayotgan amalni serverdan kelgan ma’lumot ustiga qo‘llash (offline o‘zgarishlar ko‘rinib tursin) */
 export function applyOp(d: TeamData, op: Op): void {
   switch (op.kind) {
@@ -73,18 +92,8 @@ export function applyOp(d: TeamData, op: Op): void {
       );
       return;
     case 'att':
-      return upsert(
-        d.attendance,
-        op.att,
-        (x) =>
-          x.objectId === op.att.objectId &&
-          x.workerId === op.att.workerId &&
-          x.date === op.att.date,
-      );
     case 'attDel':
-      d.attendance = d.attendance.filter(
-        (x) => !(x.objectId === op.objectId && x.workerId === op.workerId && x.date === op.date),
-      );
+      d.attendance = applyAttendanceOp(d.attendance, op);
       return;
     case 'pay':
       return upsert(d.payments, op.payment, (x) => x.id === op.payment.id);

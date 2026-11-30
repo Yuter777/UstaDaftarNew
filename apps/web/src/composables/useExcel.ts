@@ -23,6 +23,11 @@ export function useExcel() {
     };
   }
 
+  /** Arxivdagi obyektlar davomati oldindan yuklanmagan — eksportdan oldin olinadi */
+  async function needAttendance(siteIds: readonly string[]) {
+    if (!(await data.ensureAttendance(siteIds))) throw new Error('attendance');
+  }
+
   async function run(fn: () => Promise<void>) {
     if (busy.value) return;
     busy.value = true;
@@ -41,11 +46,13 @@ export function useExcel() {
     site: (siteId: string) =>
       run(async () => {
         const { exportSiteEstimate } = await import('@/lib/excel');
+        await needAttendance([siteId]);
         await exportSiteEstimate(tt, snapshot(), siteId, data.today);
       }),
     month: (month: string) =>
       run(async () => {
-        const { exportMonthlyReport } = await import('@/lib/excel');
+        const { exportMonthlyReport, sitesInMonth } = await import('@/lib/excel');
+        await needAttendance(sitesInMonth(data.sites, month).map((s) => s.id));
         await exportMonthlyReport(tt, snapshot(), month, f.monthYear(month));
       }),
   };

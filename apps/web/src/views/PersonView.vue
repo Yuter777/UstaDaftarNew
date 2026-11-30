@@ -6,6 +6,7 @@ import { settleSite, toUzs, type RoleTag } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
 import { useShareWorker } from '@/composables/useShareWorker';
+import { useSiteAttendance } from '@/composables/useSiteAttendance';
 import { useDataStore } from '@/stores/data';
 import { useUiStore } from '@/stores/ui';
 import TopBar from '@/components/ui/TopBar.vue';
@@ -13,6 +14,7 @@ import BigButton from '@/components/ui/BigButton.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import SwipeRow from '@/components/SwipeRow.vue';
+import LoadError from '@/components/LoadError.vue';
 
 const props = defineProps<{ id: string }>();
 const { t } = useI18n();
@@ -57,6 +59,9 @@ async function save() {
   });
   if (ok) ui.toast(t('person.saved'), 'ok');
 }
+
+/** Arxivdagi obyektlar ham ko‘rsatiladi — ularning davomati shu yerda yuklanadi */
+const att = useSiteAttendance(() => data.sitesOfWorker(props.id).map((s) => s.id));
 
 const bySite = computed(() =>
   data
@@ -138,7 +143,9 @@ async function remove(id: string) {
       </div>
 
       <h2 class="mt-6 mb-2 text-17 font-bold text-muted">{{ t('person.bySites') }}</h2>
-      <div v-if="bySite.length" class="flex flex-col gap-2">
+      <LoadError v-if="att.failed.value" @retry="att.retry()" />
+      <Skeleton v-else-if="!att.ready.value" :h="72" :rows="2" />
+      <div v-else-if="bySite.length" class="flex flex-col gap-2">
         <RouterLink
           v-for="{ site, row } in bySite"
           :key="site.id"

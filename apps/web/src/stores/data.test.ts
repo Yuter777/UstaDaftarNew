@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import type { Attendance, Site } from '@usta/core';
+import type { TeamData } from '@/data/repo';
+
+const repo = vi.hoisted(() => ({ loadTeamData: vi.fn(), loadAttendance: vi.fn() }));
+vi.mock('@/data', () => ({ getRepo: () => repo }));
+
+import { useDataStore } from './data';
+
+const site = (id: string, p: Partial<Site> = {}): Site => ({
+  id,
+  teamId: 't',
+  name: id,
+  startDate: '2026-01-01',
+  status: 'active',
+  totalMode: 'sum',
+  ...p,
+});
+
+const att = (objectId: string, date: string): Attendance => ({
+  objectId,
+  workerId: 'w',
+  date,
+  status: 'full',
+});
+
+function teamData(): TeamData {
+  return {
+    team: { id: 't', name: '' },
+    workers: [],
+    sites: [site('a'), site('x', { status: 'finished', finishedAt: '2026-01-10T00:00:00Z' })],
+    objectWorkers: [],
+    attendance: [att('a', '2026-11-29')],
+    payments: [],
+    links: [],
+    deferredSiteIds: ['x'],
+  };
+}
+
+describe('data store: arxiv davomati kerak bo‘lganda yuklanadi', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.resetAllMocks();
+    repo.loadTeamData.mockResolvedValue(teamData());
+  });
+
+  it('arxivdagi obyekt so‘ralganda bir marta yuklanadi', async () => {
+    repo.loadAttendance.mockResolvedValue([att('x', '2026-01-05')]);
+    const d = useDataStore();
+    await d.load();
+    expect(d.hasAttendance('a')).toBe(true);
+    expect(d.hasAttendance('x')).toBe(false);
+
+    const res = await Promise.all([d.ensureAttendance(['x']), d.ensureAttendance(['x', 'a'])]);
+
+    expect(res).toEqual([true, true]);
+    expect(repo.loadAttendance).toHaveBeenCalledTimes(1);
+    expect(repo.loadAttendance).toHaveBeenCalledWith(['x']);
+    expect(d.hasAttendance('x')).toBe(true);
+    expect(d.attendanceOf('x')).toEqual([att('x', '2026-01-05')]);
+    expect(d.attendanceOf('a')).toEqual([att('a', '2026-11-29')]);
+  });
+
+  it('internet yo‘q — false qaytadi, keyin qayta urinsa yuklanadi', async () => {
+    repo.loadAttendance
+      .mockRejectedValueOnce(new TypeError('fetch'))
+      .mockResolvedValueOnce([att('x', '2026-01-05')]);
+    const d = useDataStore();
+    await d.load();
+
+    expect(await d.ensureAttendance(['x'])).toBe(false);
+    expect(d.hasAttendance('x')).toBe(false);
+
+    expect(await d.ensureAttendance(['x'])).toBe(true);
+    expect(d.hasAttendance('x')).toBe(true);
+  });
+
+  it('eski oflayn nusxada (deferredSiteIds yo‘q) hammasi yuklangan hisoblanadi', async () => {
+    const old = teamData();
+    delete old.deferredSiteIds;
+    repo.loadTeamData.mockResolvedValue(old);
+    const d = useDataStore();
+    await d.load();
+    expect(d.hasAttendance('x')).toBe(true);
+    expect(await d.ensureAttendance(['x'])).toBe(true);
+    expect(repo.loadAttendance).not.toHaveBeenCalled();
+  });
+});

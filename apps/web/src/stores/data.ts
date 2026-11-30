@@ -20,6 +20,7 @@ import {
   type Worker,
 } from '@usta/core';
 import { getRepo } from '@/data';
+import { replaceSiteAttendance } from '@/data/attendanceScope';
 import { i18n } from '@/i18n';
 import { newId } from '@/lib/id';
 import { useUiStore } from './ui';
@@ -89,6 +90,9 @@ export const useDataStore = defineStore('data', () => {
   const attendance = ref<Attendance[]>([]);
   const payments = ref<Payment[]>([]);
   const links = ref<ShareLink[]>([]);
+  /** Davomati hali yuklanmagan (arxivdagi) obyektlar — `ensureAttendance` yuklaydi */
+  const deferred = ref(new Set<string>());
+  const attInflight = new Map<string, Promise<boolean>>();
   const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const today = ref(toIsoDate(new Date()));
 
@@ -118,12 +122,40 @@ export const useDataStore = defineStore('data', () => {
       sites.value = d.sites;
       objectWorkers.value = d.objectWorkers;
       attendance.value = d.attendance;
+      deferred.value = new Set(d.deferredSiteIds ?? []);
       payments.value = d.payments;
       links.value = d.links;
       status.value = 'ready';
     } catch {
       status.value = 'error';
     }
+  }
+
+  /** Shu obyektning davomati xotirada bormi (arxivdagilar kerak bo‘lganda yuklanadi) */
+  function hasAttendance(siteId: string): boolean {
+    return !deferred.value.has(siteId);
+  }
+
+  /** Arxivdagi obyektlar davomatini yuklash (bir obyekt bir marta). false — internet yo‘q */
+  async function ensureAttendance(siteIds: Iterable<string>): Promise<boolean> {
+    const need = [...new Set(siteIds)].filter((id) => deferred.value.has(id));
+    const fresh = need.filter((id) => !attInflight.has(id));
+    if (fresh.length) {
+      const p = repo
+        .loadAttendance(fresh)
+        .then((rows) => {
+          attendance.value = replaceSiteAttendance(attendance.value, fresh, rows);
+          for (const id of fresh) deferred.value.delete(id);
+          return true;
+        })
+        .catch(() => false)
+        .finally(() => {
+          for (const id of fresh) attInflight.delete(id);
+        });
+      for (const id of fresh) attInflight.set(id, p);
+    }
+    const res = await Promise.all(need.map((id) => attInflight.get(id) ?? true));
+    return res.every(Boolean);
   }
 
   // ---------- getters ----------
@@ -467,6 +499,7 @@ export const useDataStore = defineStore('data', () => {
     activeSites,
     finishedSites,
     archivedSites,
+    hasAttendance,
     getAttendance,
     membersOf,
     attendanceOf,
@@ -479,6 +512,7 @@ export const useDataStore = defineStore('data', () => {
     activeLink,
     // actions
     load,
+    ensureAttendance,
     addWorker,
     saveWorker,
     createSite,

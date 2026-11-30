@@ -42,6 +42,11 @@ export interface TeamData {
   attendance: Attendance[];
   payments: Payment[];
   links: ShareLink[];
+  /**
+   * Davomati hali yuklanmagan obyektlar (arxivdagilar; trafikni tejash uchun).
+   * Kerak bo‘lganda `Repo.loadAttendance` bilan olinadi. Yo‘q bo‘lsa — hammasi yuklangan.
+   */
+  deferredSiteIds?: string[];
 }
 
 /** Ulashilgan link (faqat ko‘rish) — faqat shu odamga tegishli maydonlar */
@@ -75,7 +80,10 @@ export interface Repo {
   saveLang(lang: Locale): Promise<void>;
 
   // --- o‘qish ---
+  /** Arxivdagi obyektlar davomatisiz (`TeamData.deferredSiteIds`) */
   loadTeamData(): Promise<TeamData>;
+  /** Berilgan obyektlarning butun davomati (kutilayotgan oflayn o‘zgarishlar bilan) */
+  loadAttendance(siteIds: readonly string[]): Promise<Attendance[]>;
 
   // --- yozish (upsert) ---
   saveTeam(team: Team): Promise<void>;

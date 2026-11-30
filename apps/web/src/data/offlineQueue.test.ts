@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Attendance } from '@usta/core';
-import { applyOp, createQueue, type Op } from './offlineQueue';
+import { applyAttendanceOp, applyOp, createQueue, type Op } from './offlineQueue';
 import type { TeamData } from './repo';
 
 class MemStorage {
@@ -137,5 +137,26 @@ describe('offlineQueue', () => {
     expect(d.attendance.map((a) => a.status)).toEqual(['half', 'full']);
     expect(d.links[0]?.revoked).toBe(true);
     expect(d.team.name).toBe('Brigada');
+  });
+});
+
+describe('applyAttendanceOp', () => {
+  it('kutilayotgan davomat amallari keyin yuklangan ro‘yxatga ham qo‘llanadi', () => {
+    const a = (date: string, status: Attendance['status'] = 'full'): Attendance => ({
+      objectId: 's1',
+      workerId: 'w1',
+      date,
+      status,
+    });
+    let list = [a('2026-11-01'), a('2026-11-02')];
+    list = applyAttendanceOp(list, { kind: 'att', att: a('2026-11-01', 'half') });
+    list = applyAttendanceOp(list, {
+      kind: 'attDel',
+      objectId: 's1',
+      workerId: 'w1',
+      date: '2026-11-02',
+    });
+    list = applyAttendanceOp(list, { kind: 'payDel', id: 'p1' });
+    expect(list).toEqual([a('2026-11-01', 'half')]);
   });
 });

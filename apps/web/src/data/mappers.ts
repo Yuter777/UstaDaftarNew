@@ -63,7 +63,9 @@ export const objectWorkerFromRow = (r: SiteWorkerRow): ObjectWorker => ({
   isHelper: r.is_helper,
 });
 
-export const attendanceFromRow = (r: AttendanceRow): Attendance => ({
+export const attendanceFromRow = (
+  r: Pick<AttendanceRow, 'site_id' | 'worker_id' | 'date' | 'status'>,
+): Attendance => ({
   objectId: r.site_id,
   workerId: r.worker_id,
   date: r.date,

@@ -223,6 +223,17 @@ export async function exportSiteEstimate(
   await download(wb, `UstaDaftar_${safeName(site.name)}_${formatDayMonth(today, true)}.xlsx`);
 }
 
+function monthRange(month: string): { from: string; to: string } {
+  const from = startOfMonth(month);
+  return { from, to: addDays(from, daysInMonth(month) - 1) };
+}
+
+/** Shu oyda ishlagan obyektlar (oylik hisobotga kiradiganlari) */
+export function sitesInMonth(sites: readonly Site[], month: string): Site[] {
+  const { from, to } = monthRange(month);
+  return sites.filter((s) => s.startDate <= to && (s.endDate ?? '9999') >= from);
+}
+
 /** Oylik hisobot: tanlangan oy bo‘yicha hamma obyektlar */
 export async function exportMonthlyReport(
   t: T,
@@ -230,10 +241,9 @@ export async function exportMonthlyReport(
   month: string,
   monthLabel: string,
 ): Promise<void> {
-  const from = startOfMonth(month);
-  const to = addDays(from, daysInMonth(month) - 1);
+  const { from, to } = monthRange(month);
   const dates = datesBetween(from, to);
-  const sites = d.sites.filter((s) => s.startDate <= to && (s.endDate ?? '9999') >= from);
+  const sites = sitesInMonth(d.sites, month);
   const wb = await newBook();
 
   attendanceSheet(wb, t, d, sites, dates, true);

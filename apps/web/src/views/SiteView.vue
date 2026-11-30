@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useFmt } from '@/composables/useFmt';
 import { useExcel } from '@/composables/useExcel';
+import { useSiteAttendance } from '@/composables/useSiteAttendance';
 import { useDataStore } from '@/stores/data';
 import { useUiStore } from '@/stores/ui';
 import TopBar from '@/components/ui/TopBar.vue';
@@ -31,6 +32,8 @@ const excel = useExcel();
 onMounted(() => data.load());
 
 const site = computed(() => data.siteById.get(props.id));
+/** Arxivdagi obyekt bo‘lsa — davomati shu yerda yuklanadi */
+const att = useSiteAttendance(() => [props.id]);
 
 const tab = computed<'att' | 'money'>({
   get: () => (route.query.tab === 'money' ? 'money' : 'att'),
@@ -50,7 +53,7 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
 
 <template>
   <main class="page page-mid pb-[110px]">
-    <template v-if="data.status === 'ready' && site">
+    <template v-if="data.status === 'ready' && site && att.ready.value">
       <TopBar
         :title="site.name"
         :subtitle="t('site.since', { date: f.dmy(site.startDate) })"
@@ -111,8 +114,9 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
 
     <template v-else>
       <div class="pt-6">
-        <Skeleton v-if="data.status === 'loading' || data.status === 'idle'" :h="60" :rows="6" />
-        <LoadError v-else-if="data.status === 'error'" @retry="data.load(true)" />
+        <LoadError v-if="data.status === 'error'" @retry="data.load(true)" />
+        <LoadError v-else-if="att.failed.value" @retry="att.retry()" />
+        <Skeleton v-else-if="data.status !== 'ready' || site" :h="60" :rows="6" />
         <EmptyState v-else :title="t('site.notFound')">
           <BigButton variant="dark" size="md" @click="router.replace('/')">
             {{ t('common.back') }}

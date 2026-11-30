@@ -1,6 +1,7 @@
-import { settleSite, type Attendance, type ShareLink } from '@usta/core';
+import { settleSite, toIsoDate, type Attendance, type ShareLink } from '@usta/core';
 import { newId, newToken } from '@/lib/id';
 import { telegram } from '@/lib/telegram';
+import { splitByArchive } from './attendanceScope';
 import type { AuthProvider, Repo, Session, SharedView, TeamData } from './repo';
 
 const DATA_KEY = 'usta-daftar:mock:v2';
@@ -113,7 +114,17 @@ export function createMockRepo(): Repo {
     },
 
     async loadTeamData() {
-      return structuredClone(db());
+      // Supabase’dagidek: arxivdagi obyektlar davomati keyin (loadAttendance) olinadi
+      const d = structuredClone(db());
+      const { later } = splitByArchive(d.sites, toIsoDate(new Date()));
+      const deferred = new Set(later);
+      d.attendance = d.attendance.filter((a) => !deferred.has(a.objectId));
+      return { ...d, deferredSiteIds: later };
+    },
+
+    async loadAttendance(siteIds) {
+      const ids = new Set(siteIds);
+      return structuredClone(db().attendance.filter((a) => ids.has(a.objectId)));
     },
 
     saveTeam(team) {

@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { toIsoDate, type Attendance } from '@usta/core';
 import { supabase } from '@/lib/supabase';
-import type { Database } from './database.types';
+import { splitByArchive } from './attendanceScope';
+import type { AttendanceRow, Database } from './database.types';
 import {
   attendanceFromRow,
   attendanceToRow,
@@ -15,7 +17,13 @@ import {
   workerFromRow,
   workerToRow,
 } from './mappers';
-import { applyOp, createQueue, type OfflineQueue, type Op } from './offlineQueue';
+import {
+  applyAttendanceOp,
+  applyOp,
+  createQueue,
+  type OfflineQueue,
+  type Op,
+} from './offlineQueue';
 import type { Repo, SharedView, TeamData } from './repo';
 import * as auth from './supabaseAuth';
 
@@ -56,22 +64,47 @@ function db(): SupabaseClient<Database> {
 }
 
 /** PostgREST bir so‘rovda ko‘pi bilan 1000 qator beradi — sahifalab o‘qiymiz */
-async function fetchAll<T>(
-  table: keyof Database['public']['Tables'],
-  orderBy: string,
+async function paged<T>(
+  page: (from: number, to: number) => PromiseLike<Res & { data: unknown }>,
 ): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += PAGE) {
-    const r = await db()
-      .from(table)
-      .select('*')
-      .order(orderBy)
-      .range(from, from + PAGE - 1);
+    const r = await page(from, from + PAGE - 1);
     check(r);
     const rows = (r.data ?? []) as T[];
     out.push(...rows);
     if (rows.length < PAGE) return out;
   }
+}
+
+function fetchAll<T>(table: keyof Database['public']['Tables'], orderBy: string): Promise<T[]> {
+  return paged<T>((from, to) => db().from(table).select('*').order(orderBy).range(from, to));
+}
+
+/** Davomatdan faqat kerakli ustunlar (id, created_at kerak emas — trafik ~2 baravar kam) */
+const ATT_COLUMNS = 'site_id,worker_id,date,status';
+type AttRow = Pick<AttendanceRow, 'site_id' | 'worker_id' | 'date' | 'status'>;
+/** `in.(...)` URL’i juda uzun bo‘lib ketmasin */
+const SITES_PER_REQUEST = 100;
+
+async function fetchAttendance(siteIds: readonly string[]): Promise<Attendance[]> {
+  const out: Attendance[] = [];
+  for (let i = 0; i < siteIds.length; i += SITES_PER_REQUEST) {
+    const ids = siteIds.slice(i, i + SITES_PER_REQUEST);
+    const rows = await paged<AttRow>((from, to) =>
+      db()
+        .from('attendance')
+        .select(ATT_COLUMNS)
+        .in('site_id', ids)
+        // (site_id, worker_id, date) unique indeksi bilan bir xil tartib — barqaror sahifalash
+        .order('site_id')
+        .order('worker_id')
+        .order('date')
+        .range(from, to),
+    );
+    out.push(...rows.map(attendanceFromRow));
+  }
+  return out;
 }
 
 async function exec(op: Op): Promise<void> {
@@ -147,27 +180,29 @@ function writeSnapshot(userId: string, data: TeamData): void {
 }
 
 async function fetchTeamData(teamId: string): Promise<TeamData> {
-  const d = db();
-  const teamRes = await d.from('teams').select('*').eq('id', teamId).single();
-  check(teamRes);
-  const [workers, sites, ows, att, pays, links] = await Promise.all([
+  const [teamRes, workers, siteRows, ows, pays, links] = await Promise.all([
+    db().from('teams').select('*').eq('id', teamId).single(),
     fetchAll<Database['public']['Tables']['workers']['Row']>('workers', 'created_at'),
     fetchAll<Database['public']['Tables']['sites']['Row']>('sites', 'created_at'),
     fetchAll<Database['public']['Tables']['site_workers']['Row']>('site_workers', 'created_at'),
-    fetchAll<Database['public']['Tables']['attendance']['Row']>('attendance', 'id'),
     fetchAll<Database['public']['Tables']['payments']['Row']>('payments', 'created_at'),
     fetchAll<Database['public']['Tables']['share_links']['Row']>('share_links', 'created_at'),
   ]);
+  check(teamRes);
   // RLS faqat o‘z brigadani beradi; bir nechta brigada bo‘lsa (keyin) — team_id bo‘yicha
-  const siteIds = new Set(sites.filter((s) => s.team_id === teamId).map((s) => s.id));
+  const sites = siteRows.filter((s) => s.team_id === teamId).map(siteFromRow);
+  const siteIds = new Set(sites.map((s) => s.id));
+  // Davomat — eng katta jadval: arxivdagi obyektlarniki kerak bo‘lganda olinadi
+  const { now, later } = splitByArchive(sites, toIsoDate(new Date()));
   return {
     team: teamFromRow(teamRes.data!),
     workers: workers.filter((w) => w.team_id === teamId && !w.archived).map(workerFromRow),
-    sites: sites.filter((s) => siteIds.has(s.id)).map(siteFromRow),
+    sites,
     objectWorkers: ows.filter((o) => siteIds.has(o.site_id)).map(objectWorkerFromRow),
-    attendance: att.filter((a) => siteIds.has(a.site_id)).map(attendanceFromRow),
+    attendance: await fetchAttendance(now),
     payments: pays.filter((p) => p.team_id === teamId).map(paymentFromRow),
     links: links.filter((l) => l.team_id === teamId).map(linkFromRow),
+    deferredSiteIds: later,
   };
 }
 
@@ -227,6 +262,13 @@ export function createSupabaseRepo(): Repo {
       }
       for (const op of q().pending()) applyOp(result, op);
       return result;
+    },
+
+    async loadAttendance(siteIds) {
+      let rows = await fetchAttendance(siteIds);
+      for (const op of q().pending()) rows = applyAttendanceOp(rows, op);
+      const ids = new Set(siteIds);
+      return rows.filter((a) => ids.has(a.objectId));
     },
 
     saveTeam: (team) => put({ kind: 'team', team }),
