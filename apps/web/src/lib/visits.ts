@@ -64,10 +64,21 @@ function referrerHost(): string | null {
   }
 }
 
+/**
+ * JS ishlatadigan robotlar (Vercel deploy skrinshoti, Lighthouse, qidiruv botlari, avtomatik testlar) —
+ * kirish hisoblanmaydi. Ro‘yxat ataylab aniq: "bot" so‘zi telefon nomlarida ham uchraydi (Cubot).
+ */
+export function isBot(ua: string, webdriver = false): boolean {
+  return (
+    webdriver || /HeadlessChrome|Lighthouse|Googlebot|AdsBot|bingbot|YandexBot|PhantomJS/i.test(ua)
+  );
+}
+
 /** Router `afterEach` dan chaqiriladi. Sahifa yuklanishida bir marta + kirgandan keyin yana bir marta. */
 export async function trackVisit(to: RouteLocationNormalized): Promise<void> {
   if (dataSource !== 'supabase') return;
   try {
+    if (isBot(navigator.userAgent, navigator.webdriver === true)) return;
     const sb = supabase();
     const { data } = await sb.auth.getSession();
     const userId = data.session?.user.id ?? '';
