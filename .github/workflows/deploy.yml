@@ -25,19 +25,19 @@ jobs:
       SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v4
+      # Versiya qotirilgan: CLI 3 da `db push` sukut bo‘yicha lokal bazaga yozadi va
+      # `latest` bilan ish yangi versiya chiqqanda kutilmaganda buzilib qoladi.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.6.0
       - name: Loyihaga ulanish
-        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Migratsiyalar (db push)
         if: inputs.target != 'functions'
-        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+        # --remote: ulangan prod loyiha (busiz lokal baza); --yes: CI’da tasdiq so‘ralmaydi.
+        run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --yes
       - name: Edge function’lar
         if: inputs.target != 'migratsiyalar'
         # Hammasi JWT’siz chaqiriladi (Telegram webhook, cron, ochiq hisobot) — prod’da ham verify_jwt=false.
-        # Bayroqsiz CLI verify_jwt=true qo‘yadi va bot ishlamay qoladi.
-        run: |
-          for fn in auth-telegram bot fx-rate public-report reminders; do
-            supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
-          done
+        # Bayroqsiz CLI verify_jwt=true qo‘yishi mumkin va bot ishlamay qoladi.
+        run: supabase functions deploy auth-telegram bot fx-rate public-report reminders --no-verify-jwt --yes
