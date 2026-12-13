@@ -35,7 +35,9 @@ jobs:
         run: supabase db push --password "$SUPABASE_DB_PASSWORD"
       - name: Edge function’lar
         if: inputs.target != 'migratsiyalar'
+        # Hammasi JWT’siz chaqiriladi (Telegram webhook, cron, ochiq hisobot) — prod’da ham verify_jwt=false.
+        # Bayroqsiz CLI verify_jwt=true qo‘yadi va bot ishlamay qoladi.
         run: |
           for fn in auth-telegram bot fx-rate public-report reminders; do
-            supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF"
+            supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
           done
