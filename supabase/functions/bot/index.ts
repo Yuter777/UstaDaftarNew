@@ -67,8 +67,45 @@ function usable(r: LoginRow | null, telegramId: number): r is LoginRow {
   );
 }
 
+/** Webhook qabul qiladigan yangilanishlar (my_chat_member — botni bloklash / qaytarish) */
+const ALLOWED_UPDATES = ['message', 'callback_query', 'my_chat_member'] as const;
+
+/** Analitika: botga yozganlar (`bot_users`). Xato bo‘lsa jim — bot ishiga ta’sir qilmaydi. */
+async function trackBotUser(ctx: Context): Promise<void> {
+  const from = ctx.from;
+  if (!from || from.is_bot || ctx.chat?.type !== 'private') return;
+  const status = ctx.myChatMember?.new_chat_member.status;
+  const text = ctx.message?.text ?? '';
+  const isStart = /^\/start(@\w+)?(\s|$)/.test(text);
+  const event =
+    status === 'kicked'
+      ? 'blocked'
+      : status === 'member'
+        ? 'unblocked'
+        : isStart
+          ? 'start'
+          : ctx.message || ctx.callbackQuery
+            ? 'message'
+            : null;
+  if (!event) return;
+  const { error } = await admin().rpc('track_bot_user', {
+    p_telegram_id: from.id,
+    p_username: from.username ?? null,
+    p_first_name: from.first_name ?? null,
+    p_language_code: from.language_code ?? null,
+    p_event: event,
+    p_start_param: isStart ? (text.split(/\s+/)[1] ?? null) : null,
+  });
+  if (error) console.warn('bot_users', error.message);
+}
+
 function createBot(token: string): Bot {
   const bot = new Bot(token);
+
+  bot.use(async (ctx, next) => {
+    await trackBotUser(ctx).catch(() => {});
+    await next();
+  });
 
   bot.command('start', async (ctx) => {
     const prof = ctx.from ? await profileOf(ctx.from.id) : null;
@@ -210,12 +247,13 @@ async function setup({ bot, secret }: Ready, force: boolean) {
   // Faqat yaqindagi xato (cron har 10 daqiqada): eski xato qolib ketsa har safar o‘rnatilmasin.
   const recent = (info.last_error_date ?? 0) > Date.now() / 1000 - 15 * 60;
   const stale = recent && /401|unauthorized/i.test(info.last_error_message ?? '');
-  const changed = force || info.url !== url || stale;
+  const updatesOk = ALLOWED_UPDATES.every((u) => info.allowed_updates?.includes(u));
+  const changed = force || info.url !== url || stale || !updatesOk;
 
   if (changed) {
     await bot.api.setWebhook(url, {
       secret_token: secret,
-      allowed_updates: ['message', 'callback_query'],
+      allowed_updates: [...ALLOWED_UPDATES],
     });
     for (const s of SETUP) {
       const lc = s.languageCode ? { language_code: s.languageCode } : {};

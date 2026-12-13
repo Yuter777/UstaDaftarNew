@@ -155,6 +155,19 @@ qolganlari berilmasa xavfsiz standart qiymat ishlatiladi (`supabase/functions/_s
    select public.invoke_reminders('attendance');
    ```
 
+## Analitika
+
+Alohida admin panel — repo `usta-daftar-analytics` (Next.js, Vercel). Ma’lumotni
+`analytics_report(p_key, p_days)` RPC’dan oladi (migratsiya `20261213000100_analytics`):
+
+- **Kirishlar** — ilova har ochilganda `track_visit` (`apps/web/src/lib/visits.ts`): kuniga bitta
+  qator har qurilma uchun (`app_visits`). Faqat yo‘l shabloni (`/sites/:id`), referrer domeni,
+  manba (telegram / web / pwa), qurilma turi yoziladi.
+- **Bot** — har bir yangilanishda `track_bot_user` (`bot_users`): /start manbasi, xabarlar soni,
+  botni bloklaganlar (`my_chat_member`). Login tokeni saqlanmaydi.
+- **Kalit** — bazada faqat sha256 (`analytics_keys`); kalitning o‘zi faqat panelning Vercel
+  env’ida (`ANALYTICS_KEY`).
+
 ## Xavfsizlik
 
 - Hamma jadvalda RLS: foydalanuvchi faqat o‘z brigadasini ko‘radi; `anon` hech narsani o‘qiy olmaydi

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { trackVisit } from '@/lib/visits';
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -85,4 +86,9 @@ router.beforeEach(async (to) => {
   await auth.init();
   if (!auth.session) return { name: 'login', query: { next: to.fullPath } };
   return true;
+});
+
+// Analitika: kirishlar soni (jim, ilova ishiga ta’sir qilmaydi)
+router.afterEach((to) => {
+  void trackVisit(to);
 });
