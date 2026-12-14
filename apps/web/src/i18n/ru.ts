@@ -258,6 +258,9 @@ export default {
     invalidText: 'Ссылка отключена или неверна. Попросите у бригадира новую.',
     afterFinish: 'Считается после окончания работ',
     overpaid: 'Получено больше',
+    inviteTitle: 'Сами ведёте бригаду?',
+    inviteText: 'Usta Daftar — табель и расчёты для бригады. Бесплатно, прямо в Telegram.',
+    inviteBtn: 'Открыть Usta Daftar',
   },
   profile: {
     title: 'Профиль',

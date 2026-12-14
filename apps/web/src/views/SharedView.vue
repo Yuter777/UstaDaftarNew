@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { ChevronLeft, ChevronRight, Link2Off } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Link2Off, Send } from 'lucide-vue-next';
 import { addMonths, monthGrid, toIsoDate, type Attendance } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
@@ -10,6 +10,8 @@ import Chip from '@/components/ui/Chip.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
 import LoadError from '@/components/LoadError.vue';
+import { botLink } from '@/lib/bot';
+import { telegram } from '@/lib/telegram';
 
 const props = defineProps<{ token: string }>();
 const { t } = useI18n();
@@ -52,6 +54,12 @@ const canNext = computed(() => month.value.slice(0, 7) < today.slice(0, 7));
 const payments = computed(() =>
   [...(site.value?.payments ?? [])].sort((a, b) => (a.paidAt < b.paidAt ? 1 : -1)),
 );
+
+// Linkni ochgan odamga (shogird/usta) — o‘zi ham daftar ochishi uchun taklif; manba: share
+const inviteUrl = botLink('share');
+function openInvite(e: MouseEvent) {
+  if (telegram.openTelegramLink(inviteUrl)) e.preventDefault();
+}
 
 function cellClass(d: string) {
   const a = attMap.value.get(d);
@@ -200,6 +208,21 @@ function cellClass(d: string) {
       <p v-else class="rounded-[14px] bg-surface py-5 text-center text-16 text-muted">
         {{ t('shared.noPayments') }}
       </p>
+
+      <section class="card mt-8 p-5">
+        <h2 class="text-19 font-bold">{{ t('shared.inviteTitle') }}</h2>
+        <p class="mt-1 text-16 text-muted">{{ t('shared.inviteText') }}</p>
+        <a
+          :href="inviteUrl"
+          target="_blank"
+          rel="noopener"
+          class="mt-4 flex h-[54px] w-full items-center justify-center gap-2.5 rounded-[16px] bg-accent text-18 font-bold text-white transition-transform select-none active:scale-[0.98]"
+          @click="openInvite"
+        >
+          <Send :size="20" :stroke-width="2.5" />
+          {{ t('shared.inviteBtn') }}
+        </a>
+      </section>
     </template>
   </main>
 </template>

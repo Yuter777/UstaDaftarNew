@@ -257,6 +257,9 @@ export default {
     invalidText: 'Link bekor qilingan yoki noto‘g‘ri. Brigadirdan yangisini so‘rang.',
     afterFinish: 'Ish tugagach hisoblanadi',
     overpaid: 'Ortiqcha olingan',
+    inviteTitle: 'O‘zingiz ham brigada yuritasizmi?',
+    inviteText: 'Usta Daftar — davomat va hisob daftari. Bepul, Telegram ichida.',
+    inviteBtn: 'Daftar ochish',
   },
   profile: {
     title: 'Profil',

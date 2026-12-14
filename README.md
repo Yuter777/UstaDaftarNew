@@ -99,11 +99,12 @@ CRON_SECRET=...
 
 **apps/web** (Vercel → Environment Variables):
 
-| Nomi                     | Tavsif                      |
-| ------------------------ | --------------------------- |
-| `VITE_DATA_SOURCE`       | `supabase`                  |
-| `VITE_SUPABASE_URL`      | `https://<ref>.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | anon (publishable) kalit    |
+| Nomi                     | Tavsif                                                                    |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `VITE_DATA_SOURCE`       | `supabase`                                                                |
+| `VITE_SUPABASE_URL`      | `https://<ref>.supabase.co`                                               |
+| `VITE_SUPABASE_ANON_KEY` | anon (publishable) kalit                                                  |
+| `VITE_BOT_USERNAME`      | ixtiyoriy, standart `Usta_Daftar_Bot` (link sahifasidagi «Daftar ochish») |
 
 **Supabase secrets** (Dashboard → Edge Functions → Secrets yoki `supabase secrets set ...`).
 `SUPABASE_URL` va `SUPABASE_SERVICE_ROLE_KEY` avtomatik beriladi. **Majburiysi faqat `BOT_TOKEN`** —

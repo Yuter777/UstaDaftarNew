@@ -260,6 +260,9 @@ export default {
     invalidText: 'Линк бекор қилинган ёки нотўғри. Бригадирдан янгисини сўранг.',
     afterFinish: 'Иш тугагач ҳисобланади',
     overpaid: 'Ортиқча олинган',
+    inviteTitle: 'Ўзингиз ҳам бригада юритасизми?',
+    inviteText: 'Usta Daftar — давомат ва ҳисоб дафтари. Бепул, Telegram ичида.',
+    inviteBtn: 'Дафтар очиш',
   },
   profile: {
     title: 'Профиль',
