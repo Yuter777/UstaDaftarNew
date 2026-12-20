@@ -7,6 +7,8 @@ export interface BotTexts {
   start: string;
   /** /start — birinchi marta kirgan odam: ilova nima qilishi, 3 qadam */
   startNew: string;
+  /** /qollanma — videoning izohi */
+  guideCaption: string;
   open: string;
   hint: string;
   notifyTitle: string;
@@ -40,6 +42,10 @@ export const TEXTS: Record<Lang, BotTexts> = {
       '',
       'Ro‘yxatdan o‘tish shart emas — pastdagi tugmani bosing 👇',
     ),
+    guideCaption: lines(
+      '🎬 Usta Daftar qanday ishlaydi: obyekt → davomat → pul hisobi.',
+      'Boshlash uchun pastdagi tugmani bosing 👇',
+    ),
     open: 'Daftarni ochish',
     hint: 'Daftar shu yerda ochiladi 👇',
     notifyTitle: 'Eslatmalar:',
@@ -72,6 +78,10 @@ export const TEXTS: Record<Lang, BotTexts> = {
       '',
       'Рўйхатдан ўтиш шарт эмас — пастдаги тугмани босинг 👇',
     ),
+    guideCaption: lines(
+      '🎬 Usta Daftar қандай ишлайди: объект → давомат → пул ҳисоби.',
+      'Бошлаш учун пастдаги тугмани босинг 👇',
+    ),
     open: 'Дафтарни очиш',
     hint: 'Дафтар шу ерда очилади 👇',
     notifyTitle: 'Эслатмалар:',
@@ -103,6 +113,10 @@ export const TEXTS: Record<Lang, BotTexts> = {
       '3️⃣ Записывайте авансы и оплаты — кому сколько, посчитается само',
       '',
       'Регистрация не нужна — нажмите кнопку ниже 👇',
+    ),
+    guideCaption: lines(
+      '🎬 Как работает Usta Daftar: объект → табель → расчёт денег (видео на узбекском).',
+      'Чтобы начать, нажмите кнопку ниже 👇',
     ),
     open: 'Открыть дафтар',
     hint: 'Дафтар открывается здесь 👇',
@@ -141,6 +155,7 @@ export const SETUP: {
   {
     commands: [
       { command: 'start', description: 'Daftarni ochish' },
+      { command: 'qollanma', description: 'Qanday ishlatish — video' },
       { command: 'eslatmalar', description: 'Eslatmalarni yoqish / o‘chirish' },
     ],
     shortDescription: 'Ustalar uchun davomat va hisob daftari',
@@ -154,6 +169,7 @@ export const SETUP: {
     languageCode: 'ru',
     commands: [
       { command: 'start', description: 'Открыть дафтар' },
+      { command: 'qollanma', description: 'Как пользоваться — видео' },
       { command: 'eslatmalar', description: 'Напоминания' },
     ],
     shortDescription: 'Табель и расчёты для мастеров',

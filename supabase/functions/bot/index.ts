@@ -1,4 +1,4 @@
-// bot — Telegram webhook (grammY). Faqat: /start, eslatma sozlamalari.
+// bot — Telegram webhook (grammY). Faqat: /start (qo‘llanma videosi bilan), /qollanma, eslatma sozlamalari.
 // Webhook `X-Telegram-Bot-Api-Secret-Token` bilan himoyalangan (config.ts → webhookSecret).
 //
 // POST /bot/setup (pg_cron, `x-cron-secret`) — botni o‘zi sozlaydi: webhook, buyruqlar,
@@ -39,6 +39,40 @@ function textsFor(prof: Prof | null, from?: { language_code?: string }): BotText
 }
 
 const openKeyboard = (T: BotTexts) => new InlineKeyboard().webApp(T.open, WEB_APP_URL);
+
+/**
+ * «Qanday ishlatiladi» videosi (obyekt → davomat → pul hisobi). Sayt bilan birga joylanadi:
+ * apps/web/public/video/qollanma.mp4. Manba va qayta yasash: marketing/bot-qollanma/.
+ */
+const GUIDE_VIDEO = {
+  url: `${WEB_APP_URL}/video/qollanma.mp4`,
+  width: 720,
+  height: 1280,
+  duration: 38,
+};
+/** Telegram videoni bir marta yuklab olgach bergan file_id — keyingi safar qayta yuklanmaydi */
+let guideVideoId: string | null = null;
+
+/** Qo‘llanma videosi + izoh + «Daftarni ochish». Video ketmasa — shu matnning o‘zi (bot to‘xtab qolmasin). */
+async function sendGuide(ctx: Context, T: BotTexts, caption: string) {
+  const reply_markup = openKeyboard(T);
+  try {
+    const msg = await ctx.replyWithVideo(guideVideoId ?? GUIDE_VIDEO.url, {
+      caption,
+      reply_markup,
+      width: GUIDE_VIDEO.width,
+      height: GUIDE_VIDEO.height,
+      duration: GUIDE_VIDEO.duration,
+      supports_streaming: true,
+    });
+    guideVideoId = msg.video?.file_id ?? guideVideoId;
+    return msg;
+  } catch (e) {
+    console.warn('guide video', String(e));
+    guideVideoId = null; // eskirgan file_id bo‘lsa, keyingi safar URL’dan
+    return ctx.reply(caption, { reply_markup });
+  }
+}
 
 const notifyKeyboard = (T: BotTexts, p: Prof) =>
   new InlineKeyboard()
@@ -112,8 +146,8 @@ function createBot(token: string): Bot {
     const T = textsFor(prof, ctx.from);
     const loginToken = tokenFromStart(typeof ctx.match === 'string' ? ctx.match : '');
     if (!loginToken || !ctx.from || ctx.chat.type !== 'private') {
-      // Birinchi marta kirgan odamga — ilova nima qilishi (3 qadam), qolganlarga — qisqa
-      return ctx.reply(prof ? T.start : T.startNew, { reply_markup: openKeyboard(T) });
+      // Qo‘llanma videosi; izohi: birinchi marta kirgan odamga — 3 qadam, qolganlarga — qisqa
+      return sendGuide(ctx, T, prof ? T.start : T.startNew);
     }
 
     // Saytga kirish so‘rovi: avval shu Telegram foydalanuvchisiga bog‘laymiz, keyin so‘raymiz
@@ -172,6 +206,11 @@ function createBot(token: string): Bot {
     const text = !done ? T.loginExpired : ok ? T.loginDone : T.loginCancelled;
     await ctx.answerCallbackQuery({ text: ok && done ? T.saved : undefined });
     return ctx.editMessageText(text).catch(() => {});
+  });
+
+  bot.command('qollanma', async (ctx) => {
+    const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
+    return sendGuide(ctx, T, T.guideCaption);
   });
 
   bot.command('eslatmalar', async (ctx) => {
