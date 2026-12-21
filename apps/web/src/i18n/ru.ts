@@ -108,6 +108,9 @@ export default {
     payType: 'Как работает?',
     phone: 'Телефон',
     add: 'Добавить',
+    needName: 'Введите имя',
+    needAmount: 'Введите сумму',
+    needPercent: 'Введите процент',
   },
   site: {
     since: 'начат {date}',
@@ -120,7 +123,7 @@ export default {
     legendFull: 'пришёл',
     legendHalf: 'полдня',
     legendAbsent: 'не пришёл',
-    addHelper: 'Добавить человека на 1 день',
+    addHelper: 'Добавить человека',
     finish: 'Работа закончена',
     excel: 'Скачать табель в Excel',
     notFound: 'Объект не найден',
@@ -136,7 +139,7 @@ export default {
     presentCount: '{n} чел.',
   },
   helper: {
-    title: 'Добавить человека на 1 день',
+    title: 'Добавить человека',
     fromTeam: 'Из бригады',
     newOne: 'Новый человек',
     name: 'Имя',
@@ -145,6 +148,8 @@ export default {
     date: 'Какой день',
     add: 'Добавить',
     pick: 'Выберите человека',
+    needName: 'Введите имя',
+    needRate: 'Введите сумму за день',
   },
   money: {
     clientPaid: 'Получено от клиента',

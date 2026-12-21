@@ -3,8 +3,10 @@ import { computed, ref, watch } from 'vue';
 import type { PayType, RoleTag, Worker } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useDataStore } from '@/stores/data';
+import { useFormFeedback } from '@/composables/useFormFeedback';
 import BottomSheet from './ui/BottomSheet.vue';
 import BigButton from './ui/BigButton.vue';
+import FieldError from './ui/FieldError.vue';
 import NumberInput from './NumberInput.vue';
 
 const props = withDefaults(defineProps<{ withPhone?: boolean }>(), { withPhone: false });
@@ -12,6 +14,7 @@ const emit = defineEmits<{ saved: [Worker] }>();
 const open = defineModel<boolean>('open', { required: true });
 const { t } = useI18n();
 const data = useDataStore();
+const fail = useFormFeedback();
 
 const name = ref('');
 const role = ref<RoleTag>('shogird');
@@ -19,9 +22,12 @@ const payType = ref<PayType>('daily');
 const value = ref<number | null>(null);
 const phone = ref('');
 const saving = ref(false);
+const tried = ref(false);
+const nameEl = ref<HTMLInputElement | null>(null);
 
 watch(open, (v) => {
   if (v) {
+    tried.value = false;
     name.value = '';
     role.value = 'shogird';
     payType.value = 'daily';
@@ -31,12 +37,19 @@ watch(open, (v) => {
 });
 
 const types: PayType[] = ['daily', 'percent', 'monthly', 'piece'];
-const valid = computed(
-  () => name.value.trim().length > 0 && (payType.value === 'piece' || (value.value ?? 0) > 0),
+const nameMissing = computed(() => !name.value.trim());
+const amountMissing = computed(() => payType.value !== 'piece' && !((value.value ?? 0) > 0));
+const amountMsg = computed(() =>
+  t(payType.value === 'percent' ? 'personForm.needPercent' : 'personForm.needAmount'),
 );
 
 async function save() {
-  if (!valid.value || saving.value) return;
+  if (saving.value) return;
+  tried.value = true;
+  if (nameMissing.value) return fail(t('personForm.needName'), nameEl.value);
+  if (amountMissing.value) {
+    return fail(amountMsg.value, document.getElementById('pf-amount'));
+  }
   saving.value = true;
   const w = await data.addWorker({
     name: name.value,
@@ -60,12 +73,16 @@ async function save() {
         <label class="label" for="pf-name">{{ t('personForm.name') }}</label>
         <input
           id="pf-name"
+          ref="nameEl"
           v-model="name"
           class="field"
+          :class="tried && nameMissing ? '!border-accent' : ''"
+          :aria-invalid="tried && nameMissing"
           autocomplete="off"
           autocapitalize="words"
           enterkeyhint="next"
         />
+        <FieldError v-if="tried && nameMissing" :text="t('personForm.needName')" />
       </div>
 
       <div>
@@ -107,7 +124,9 @@ async function save() {
         </div>
         <div v-if="payType !== 'piece'" class="relative mt-3">
           <NumberInput
+            id="pf-amount"
             v-model="value"
+            :input-class="tried && amountMissing ? 'field !border-accent' : 'field'"
             :decimals="payType === 'percent'"
             :label="t(`payType.${payType}Label`)"
             :placeholder="t(`payType.${payType}Label`)"
@@ -118,6 +137,7 @@ async function save() {
             {{ payType === 'percent' ? '%' : t('common.som') }}
           </span>
         </div>
+        <FieldError v-if="tried && amountMissing" :text="amountMsg" />
       </div>
 
       <div v-if="withPhone">
@@ -132,7 +152,7 @@ async function save() {
         />
       </div>
 
-      <BigButton type="submit" :disabled="!valid || saving">{{ t('personForm.add') }}</BigButton>
+      <BigButton type="submit" :disabled="saving">{{ t('personForm.add') }}</BigButton>
     </form>
   </BottomSheet>
 </template>

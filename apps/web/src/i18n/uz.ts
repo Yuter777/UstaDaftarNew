@@ -107,6 +107,9 @@ export default {
     payType: 'Qanday ishlaydi?',
     phone: 'Telefon',
     add: 'Qo‘shish',
+    needName: 'Ismini yozing',
+    needAmount: 'Summani kiriting',
+    needPercent: 'Foizni kiriting',
   },
   site: {
     since: '{date} dan boshlangan',
@@ -119,7 +122,7 @@ export default {
     legendFull: 'keldi',
     legendHalf: 'yarim kun',
     legendAbsent: 'kelmadi',
-    addHelper: '1 kunga odam qo‘shish',
+    addHelper: 'Odam qo‘shish',
     finish: 'Ish tugadi',
     excel: 'Davomatni Excelga yuklab olish',
     notFound: 'Obyekt topilmadi',
@@ -135,7 +138,7 @@ export default {
     presentCount: '{n} kishi',
   },
   helper: {
-    title: '1 kunga odam qo‘shish',
+    title: 'Odam qo‘shish',
     fromTeam: 'Brigadadan',
     newOne: 'Yangi odam',
     name: 'Ismi',
@@ -144,6 +147,8 @@ export default {
     date: 'Qaysi kun',
     add: 'Qo‘shish',
     pick: 'Odamni tanlang',
+    needName: 'Ismini yozing',
+    needRate: 'Kunlik summani kiriting',
   },
   money: {
     clientPaid: 'Mijozdan olindi',

@@ -2,7 +2,7 @@
 import { paths } from '@/router/paths';
 import { computed, onMounted, ref, watch } from 'vue';
 import { Link2Off, Send } from 'lucide-vue-next';
-import { settleSite, toUzs, type RoleTag } from '@usta/core';
+import { formatName, settleSite, toUzs, type RoleTag } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
 import { useShareWorker } from '@/composables/useShareWorker';
@@ -44,7 +44,7 @@ watch(
 const dirty = computed(
   () =>
     worker.value &&
-    (name.value.trim() !== worker.value.name ||
+    (formatName(name.value) !== worker.value.name ||
       role.value !== worker.value.roleTag ||
       phone.value.trim() !== (worker.value.phone ?? '')),
 );
@@ -99,7 +99,13 @@ async function remove(id: string) {
       <section class="card flex flex-col gap-4 p-4">
         <div>
           <label class="label" for="pv-name">{{ t('person.name') }}</label>
-          <input id="pv-name" v-model="name" class="field" autocomplete="off" />
+          <input
+            id="pv-name"
+            v-model="name"
+            class="field"
+            autocomplete="off"
+            autocapitalize="words"
+          />
         </div>
         <div>
           <span class="label">{{ t('person.role') }}</span>

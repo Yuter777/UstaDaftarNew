@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import {
   balanceForWorker,
+  formatName,
   isArchived,
   nextDayStatus,
   settleSite,
@@ -291,7 +292,8 @@ export const useDataStore = defineStore('data', () => {
     };
   }
 
-  async function saveWorker(w: Worker): Promise<boolean> {
+  async function saveWorker(input: Worker): Promise<boolean> {
+    const w: Worker = { ...input, name: formatName(input.name) };
     const undo = upsertLocal(workers.value, w, (x) => x.id === w.id);
     return persist(undo, () => repo.saveWorker(w));
   }
@@ -307,7 +309,7 @@ export const useDataStore = defineStore('data', () => {
     const w: Worker = {
       id: newId(),
       teamId: team.value.id,
-      name: input.name.trim(),
+      name: formatName(input.name),
       roleTag: input.roleTag,
       phone: input.phone,
       defaultPayType: input.payType,
@@ -347,7 +349,7 @@ export const useDataStore = defineStore('data', () => {
       startDate: input.startDate,
       status: 'active',
       totalMode: 'sum',
-      clientName: input.clientName?.trim() || undefined,
+      clientName: formatName(input.clientName ?? '') || undefined,
       clientPhone: input.clientPhone?.trim() || undefined,
     };
     if (!(await saveSite(site))) return null;

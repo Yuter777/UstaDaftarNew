@@ -110,6 +110,9 @@ export default {
     payType: 'Қандай ишлайди?',
     phone: 'Телефон',
     add: 'Қўшиш',
+    needName: 'Исмини ёзинг',
+    needAmount: 'Суммани киритинг',
+    needPercent: 'Фоизни киритинг',
   },
   site: {
     since: '{date} дан бошланган',
@@ -122,7 +125,7 @@ export default {
     legendFull: 'келди',
     legendHalf: 'ярим кун',
     legendAbsent: 'келмади',
-    addHelper: '1 кунга одам қўшиш',
+    addHelper: 'Одам қўшиш',
     finish: 'Иш тугади',
     excel: 'Давоматни Excelга юклаб олиш',
     notFound: 'Объект топилмади',
@@ -138,7 +141,7 @@ export default {
     presentCount: '{n} киши',
   },
   helper: {
-    title: '1 кунга одам қўшиш',
+    title: 'Одам қўшиш',
     fromTeam: 'Бригададан',
     newOne: 'Янги одам',
     name: 'Исми',
@@ -147,6 +150,8 @@ export default {
     date: 'Қайси кун',
     add: 'Қўшиш',
     pick: 'Одамни танланг',
+    needName: 'Исмини ёзинг',
+    needRate: 'Кунлик суммани киритинг',
   },
   money: {
     clientPaid: 'Мижоздан олинди',

@@ -3,9 +3,11 @@ import { computed, ref, watch } from 'vue';
 import type { RoleTag, Site } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useDataStore } from '@/stores/data';
+import { useFormFeedback } from '@/composables/useFormFeedback';
 import BottomSheet from '@/components/ui/BottomSheet.vue';
 import BigButton from '@/components/ui/BigButton.vue';
 import Chip from '@/components/ui/Chip.vue';
+import FieldError from '@/components/ui/FieldError.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import DateField from '@/components/DateField.vue';
 import NumberInput from '@/components/NumberInput.vue';
@@ -14,6 +16,7 @@ const props = defineProps<{ site: Site }>();
 const open = defineModel<boolean>('open', { required: true });
 const { t } = useI18n();
 const data = useDataStore();
+const fail = useFormFeedback();
 
 const mode = ref<'team' | 'new'>('team');
 const workerId = ref<string | null>(null);
@@ -22,6 +25,9 @@ const role = ref<RoleTag>('usta');
 const rate = ref<number | null>(null);
 const date = ref(data.today);
 const saving = ref(false);
+const tried = ref(false);
+const pickEl = ref<HTMLElement | null>(null);
+const nameEl = ref<HTMLInputElement | null>(null);
 
 /** Shu obyektning asosiy a'zolaridan boshqa hamma */
 const candidates = computed(() => {
@@ -35,6 +41,7 @@ const candidates = computed(() => {
 
 watch(open, (v) => {
   if (!v) return;
+  tried.value = false;
   mode.value = candidates.value.length ? 'team' : 'new';
   workerId.value = null;
   name.value = '';
@@ -54,14 +61,16 @@ function pick(id: string) {
   if (w) role.value = w.roleTag;
 }
 
-const valid = computed(
-  () =>
-    (rate.value ?? 0) > 0 &&
-    (mode.value === 'team' ? Boolean(workerId.value) : name.value.trim().length > 0),
-);
+const pickMissing = computed(() => mode.value === 'team' && !workerId.value);
+const nameMissing = computed(() => mode.value === 'new' && !name.value.trim());
+const rateMissing = computed(() => !((rate.value ?? 0) > 0));
 
 async function add() {
-  if (!valid.value || saving.value) return;
+  if (saving.value) return;
+  tried.value = true;
+  if (pickMissing.value) return fail(t('helper.pick'), pickEl.value);
+  if (nameMissing.value) return fail(t('helper.needName'), nameEl.value);
+  if (rateMissing.value) return fail(t('helper.needRate'), document.getElementById('hs-rate'));
   saving.value = true;
   let id = workerId.value;
   if (mode.value === 'new') {
@@ -100,19 +109,37 @@ async function add() {
         ]"
       />
 
-      <div v-if="mode === 'team'" class="flex flex-wrap gap-2">
-        <Chip v-for="w in candidates" :key="w.id" :selected="workerId === w.id" @click="pick(w.id)">
-          {{ w.name }}
-        </Chip>
-        <p v-if="candidates.length === 0" class="text-16 text-muted">
-          {{ t('people.empty') }}
-        </p>
+      <div v-if="mode === 'team'" ref="pickEl">
+        <div class="flex flex-wrap gap-2">
+          <Chip
+            v-for="w in candidates"
+            :key="w.id"
+            :selected="workerId === w.id"
+            @click="pick(w.id)"
+          >
+            {{ w.name }}
+          </Chip>
+          <p v-if="candidates.length === 0" class="text-16 text-muted">
+            {{ t('people.empty') }}
+          </p>
+        </div>
+        <FieldError v-if="tried && pickMissing" :text="t('helper.pick')" />
       </div>
 
       <template v-else>
         <div>
           <label class="label" for="hs-name">{{ t('helper.name') }}</label>
-          <input id="hs-name" v-model="name" class="field" autocomplete="off" />
+          <input
+            id="hs-name"
+            ref="nameEl"
+            v-model="name"
+            class="field"
+            :class="tried && nameMissing ? '!border-accent' : ''"
+            :aria-invalid="tried && nameMissing"
+            autocomplete="off"
+            autocapitalize="words"
+          />
+          <FieldError v-if="tried && nameMissing" :text="t('helper.needName')" />
         </div>
         <div>
           <span class="label">{{ t('helper.role') }}</span>
@@ -137,7 +164,12 @@ async function add() {
       <div class="grid grid-cols-[1fr_auto] gap-3">
         <div>
           <span class="label">{{ t('helper.daily') }}</span>
-          <NumberInput v-model="rate" :label="t('helper.daily')" />
+          <NumberInput
+            id="hs-rate"
+            v-model="rate"
+            :label="t('helper.daily')"
+            :input-class="tried && rateMissing ? 'field !border-accent' : 'field'"
+          />
         </div>
         <div>
           <span class="label">{{ t('helper.date') }}</span>
@@ -150,8 +182,9 @@ async function add() {
           />
         </div>
       </div>
+      <FieldError v-if="tried && rateMissing" class="!-mt-2" :text="t('helper.needRate')" />
 
-      <BigButton :disabled="!valid || saving" @click="add">{{ t('helper.add') }}</BigButton>
+      <BigButton :disabled="saving" @click="add">{{ t('helper.add') }}</BigButton>
     </div>
   </BottomSheet>
 </template>

@@ -1,5 +1,14 @@
 /** DB qatorlari ↔ `@usta/core` tiplari */
-import type { Attendance, ObjectWorker, Payment, ShareLink, Site, Team, Worker } from '@usta/core';
+import {
+  formatName,
+  type Attendance,
+  type ObjectWorker,
+  type Payment,
+  type ShareLink,
+  type Site,
+  type Team,
+  type Worker,
+} from '@usta/core';
 import type {
   AttendanceRow,
   PaymentRow,
@@ -21,7 +30,8 @@ export const teamFromRow = (r: TeamRow): Team => ({ id: r.id, name: r.name });
 export const workerFromRow = (r: WorkerRow): Worker => ({
   id: r.id,
   teamId: r.team_id,
-  name: r.name,
+  // Eski yozuvlar ham bosh harf bilan ko‘rinsin
+  name: formatName(r.name),
   roleTag: r.role_tag,
   phone: opt(r.phone),
   defaultPayType: r.default_pay_type,
@@ -48,7 +58,7 @@ export const siteFromRow = (r: SiteRow): Site => ({
           rateToUzs: num(r.total_rate_to_uzs ?? 1),
           rateSource: r.total_rate_source ?? 'cbu',
         },
-  clientName: opt(r.client_name),
+  clientName: r.client_name ? formatName(r.client_name) || undefined : undefined,
   clientPhone: opt(r.client_phone),
   clientPromiseDate: opt(r.client_promise_date),
 });

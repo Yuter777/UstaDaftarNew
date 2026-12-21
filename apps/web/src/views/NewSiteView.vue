@@ -6,10 +6,12 @@ import type { PayType, Worker } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useDataStore, type MemberInput } from '@/stores/data';
+import { useFormFeedback } from '@/composables/useFormFeedback';
 import TopBar from '@/components/ui/TopBar.vue';
 import Tag from '@/components/ui/Tag.vue';
 import BigButton from '@/components/ui/BigButton.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
+import FieldError from '@/components/ui/FieldError.vue';
 import DateField from '@/components/DateField.vue';
 import PayChip from '@/components/PayChip.vue';
 import PayTypeSheet from '@/components/PayTypeSheet.vue';
@@ -18,6 +20,7 @@ import PersonFormSheet from '@/components/PersonFormSheet.vue';
 const { t } = useI18n();
 const data = useDataStore();
 const router = useRouter();
+const fail = useFormFeedback();
 
 onMounted(() => data.load());
 
@@ -28,6 +31,8 @@ const clientPhone = ref('');
 const showClient = ref(false);
 const tried = ref(false);
 const saving = ref(false);
+const nameEl = ref<HTMLInputElement | null>(null);
+const peopleEl = ref<HTMLElement | null>(null);
 
 interface Sel {
   selected: boolean;
@@ -83,8 +88,11 @@ const nameError = computed(() => tried.value && !name.value.trim());
 const peopleError = computed(() => tried.value && selectedCount.value === 0);
 
 async function submit() {
+  if (saving.value) return;
   tried.value = true;
-  if (!name.value.trim() || selectedCount.value === 0 || saving.value) return;
+  // Nimadir yetishmasa — tugma jim turmasin: xabar chiqadi va o‘sha joyga olib boradi
+  if (!name.value.trim()) return fail(t('newSite.needName'), nameEl.value);
+  if (selectedCount.value === 0) return fail(t('newSite.needOne'), peopleEl.value);
   saving.value = true;
   const members: MemberInput[] = people.value
     .filter((w) => sel[w.id]?.selected)
@@ -113,16 +121,16 @@ async function submit() {
         <label class="label" for="ns-name">{{ t('newSite.name') }}</label>
         <input
           id="ns-name"
+          ref="nameEl"
           v-model="name"
           class="field"
           :class="nameError ? '!border-accent' : ''"
+          :aria-invalid="nameError"
           :placeholder="t('newSite.namePh')"
           autocomplete="off"
           enterkeyhint="done"
         />
-        <p v-if="nameError" class="mt-1.5 text-15 font-semibold text-accent-text">
-          {{ t('newSite.needName') }}
-        </p>
+        <FieldError v-if="nameError" :text="t('newSite.needName')" />
       </div>
 
       <div>
@@ -130,7 +138,7 @@ async function submit() {
         <DateField v-model="startDate" :label="t('newSite.start')" />
       </div>
 
-      <section>
+      <section ref="peopleEl">
         <div class="mb-2 flex items-baseline justify-between">
           <h2 class="text-21 font-extrabold">{{ t('newSite.who') }}</h2>
           <span class="text-16 font-semibold text-muted">
@@ -181,9 +189,7 @@ async function submit() {
             <Plus :size="22" :stroke-width="2.5" />{{ t('newSite.newPerson') }}
           </BigButton>
         </div>
-        <p v-if="peopleError" class="mt-2 text-15 font-semibold text-accent-text">
-          {{ t('newSite.needOne') }}
-        </p>
+        <FieldError v-if="peopleError" class="!mt-2" :text="t('newSite.needOne')" />
         <p
           v-if="percentSum > 100"
           class="mt-2 rounded-[12px] bg-half-bg px-3 py-2 text-15 font-semibold text-half-text"
@@ -212,6 +218,7 @@ async function submit() {
             class="field"
             :placeholder="t('newSite.clientName')"
             :aria-label="t('newSite.clientName')"
+            autocapitalize="words"
           />
           <input
             v-model="clientPhone"
