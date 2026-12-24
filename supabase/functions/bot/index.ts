@@ -1,4 +1,5 @@
-// bot — Telegram webhook (grammY). Faqat: /start (qo‘llanma videosi bilan), /qollanma, eslatma sozlamalari.
+// bot — Telegram webhook (grammY): /start (qo‘llanma videosi bilan), /qollanma, eslatma sozlamalari,
+// /fikr va foydalanuvchi fikrlari (shaxsiy chatdagi matn / ovozli xabar adminga boradi, qarang: feedback.ts).
 // Webhook `X-Telegram-Bot-Api-Secret-Token` bilan himoyalangan (config.ts → webhookSecret).
 //
 // POST /bot/setup (pg_cron, `x-cron-secret`) — botni o‘zi sozlaydi: webhook, buyruqlar,
@@ -6,16 +7,38 @@
 // `?force=1` — baribir qayta o‘rnatish. Shu sababli BOT_TOKEN qo‘shilgach bot o‘zi ishga tushadi.
 //
 // Saytga kirish: /start login_<token> → «Ha, kiraman» / «Yo‘q» (qarang: _shared/botLogin.ts).
+//
+// POST /bot/broadcast (`x-cron-secret`) — fikr so‘rovini yuborish:
+//   {"audience":"admin"|"today"|"all","dry":true?}. today — bugun ilovaga kirganlar (Toshkent kuni).
 import { Bot, InlineKeyboard, webhookCallback, type Context } from 'grammy';
 import { admin } from '../_shared/admin.ts';
 import { describeDevice, isExpired, tokenFromStart } from '../_shared/botLogin.ts';
-import { botToken, sha256Hex, webAppUrl, webhookSecret } from '../_shared/config.ts';
+import {
+  adminTelegramId,
+  botToken,
+  sha256Hex,
+  webAppUrl,
+  webhookSecret,
+} from '../_shared/config.ts';
 import { isCronRequest } from '../_shared/cron.ts';
 import { toLang } from '../_shared/lang.ts';
 import { findOrCreateUser } from '../_shared/users.ts';
+import {
+  CAPTION_LIMIT,
+  CAPTIONABLE,
+  feedbackHeader,
+  feedbackKind,
+  replyTarget,
+  tashkentDay,
+  TEXT_LIMIT,
+  withHeader,
+  type FeedbackKind,
+} from './feedback.ts';
 import { features, SETUP, TEXTS, type BotTexts } from './texts.ts';
 
 const WEB_APP_URL = webAppUrl();
+/** Fikrlar shu Telegram foydalanuvchisiga boradi (Usta Daftar egasi) */
+const ADMIN_ID = adminTelegramId();
 
 interface Prof {
   id: string;
@@ -133,6 +156,67 @@ async function trackBotUser(ctx: Context): Promise<void> {
   if (error) console.warn('bot_users', error.message);
 }
 
+// ---------- fikrlar ----------
+
+/** Admin ko‘radigan sarlavha uchun: daftarida nechta obyekt va odam bor */
+async function teamStats(profileId: string): Promise<{ sites: number; workers: number }> {
+  const db = admin();
+  const { data: team } = await db
+    .from('teams')
+    .select('id')
+    .eq('owner_id', profileId)
+    .limit(1)
+    .maybeSingle();
+  if (!team) return { sites: 0, workers: 0 };
+  const [s, w] = await Promise.all([
+    db.from('sites').select('id', { count: 'exact', head: true }).eq('team_id', team.id),
+    db.from('workers').select('id', { count: 'exact', head: true }).eq('team_id', team.id),
+  ]);
+  return { sites: s.count ?? 0, workers: w.count ?? 0 };
+}
+
+/** Foydalanuvchi xabarini adminga: matn / caption’li media — bitta xabar, qolgani — sarlavha + nusxa */
+async function forwardFeedback(ctx: Context, kind: FeedbackKind, prof: Prof | null): Promise<void> {
+  const msg = ctx.message;
+  const from = ctx.from;
+  if (!msg || !from || !ctx.chat) return;
+  const stats = prof ? await teamStats(prof.id).catch(() => ({ sites: 0, workers: 0 })) : null;
+  const header = feedbackHeader({
+    id: from.id,
+    firstName: from.first_name,
+    lastName: from.last_name,
+    username: from.username,
+    lang: prof?.lang ?? from.language_code ?? '?',
+    hasProfile: !!prof,
+    sites: stats?.sites ?? 0,
+    workers: stats?.workers ?? 0,
+  });
+  if (kind === 'text') {
+    await ctx.api.sendMessage(ADMIN_ID, withHeader(header, msg.text, TEXT_LIMIT));
+  } else if (CAPTIONABLE.has(kind)) {
+    await ctx.api.copyMessage(ADMIN_ID, ctx.chat.id, msg.message_id, {
+      caption: withHeader(header, msg.caption, CAPTION_LIMIT),
+    });
+  } else {
+    // video_note — caption bo‘lmaydi: avval sarlavha, keyin unga javob sifatida nusxa
+    const h = await ctx.api.sendMessage(ADMIN_ID, header);
+    await ctx.api.copyMessage(ADMIN_ID, ctx.chat.id, msg.message_id, {
+      reply_parameters: { message_id: h.message_id },
+    });
+  }
+}
+
+/** Ketma-ket bir nechta xabar yuborsa — «rahmat» har biriga emas (10 daqiqada bir marta) */
+const thankedAt = new Map<number, number>();
+const THANKS_EVERY_MS = 10 * 60 * 1000;
+
+function shouldThank(userId: number, now = Date.now()): boolean {
+  const last = thankedAt.get(userId) ?? 0;
+  if (now - last < THANKS_EVERY_MS) return false;
+  thankedAt.set(userId, now);
+  return true;
+}
+
 function createBot(token: string): Bot {
   const bot = new Bot(token);
 
@@ -213,6 +297,11 @@ function createBot(token: string): Bot {
     return sendGuide(ctx, T, T.guideCaption);
   });
 
+  bot.command('fikr', async (ctx) => {
+    const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
+    return ctx.reply(T.feedbackAsk);
+  });
+
   bot.command('eslatmalar', async (ctx) => {
     if (!ctx.from) return;
     const prof = await profileOf(ctx.from.id);
@@ -243,11 +332,35 @@ function createBot(token: string): Bot {
     // TODO(keyinroq): guruhdagi "keldim / kelmadim / ketaman" xabarlaridan davomat belgilash
   }
 
-  // Shaxsiy chatdagi boshqa xabarlarga — qisqa ishora
+  // Shaxsiy chatdagi boshqa xabarlar: foydalanuvchiniki — fikr sifatida adminga,
+  // adminning fikrga «reply»si — o‘sha foydalanuvchiga. Qolganiga — qisqa ishora.
   bot.on('message', async (ctx) => {
-    if (ctx.chat.type !== 'private') return;
-    const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
-    return ctx.reply(T.hint, { reply_markup: openKeyboard(T) });
+    if (ctx.chat.type !== 'private' || !ctx.from) return;
+    const prof = await profileOf(ctx.from.id);
+    const T = textsFor(prof, ctx.from);
+    const kind = feedbackKind(ctx.message);
+
+    if (ctx.from.id === ADMIN_ID) {
+      const reply = ctx.message.reply_to_message;
+      const target = replyTarget(reply?.text ?? reply?.caption);
+      if (!target || !kind) return ctx.reply(T.hint, { reply_markup: openKeyboard(T) });
+      try {
+        await ctx.api.copyMessage(target, ctx.chat.id, ctx.message.message_id);
+        return ctx.reply('✅ Javob yuborildi', {
+          reply_parameters: { message_id: ctx.message.message_id },
+        });
+      } catch (e) {
+        return ctx.reply(`❌ Yuborilmadi (botni bloklagan bo‘lishi mumkin): ${String(e)}`);
+      }
+    }
+
+    if (!kind) return ctx.reply(T.hint, { reply_markup: openKeyboard(T) });
+    try {
+      await forwardFeedback(ctx, kind, prof);
+    } catch (e) {
+      console.error('feedback forward', String(e));
+    }
+    if (shouldThank(ctx.from.id)) return ctx.reply(T.feedbackThanks);
   });
 
   bot.catch((e) => console.error('bot', e.error));
@@ -318,6 +431,98 @@ async function setup({ bot, secret }: Ready, force: boolean) {
   };
 }
 
+// ---------- fikr so‘rovini ommaviy yuborish ----------
+
+type Audience = 'admin' | 'today' | 'all';
+interface Recipient {
+  id: number;
+  lang: string | null;
+}
+
+/** Kimga yuboriladi: botni bloklaganlar chiqarib tashlanadi */
+async function recipients(audience: Audience): Promise<Recipient[]> {
+  if (audience === 'admin') return [{ id: ADMIN_ID, lang: null }];
+  const db = admin();
+  const byId = new Map<number, string | null>();
+  const addProfiles = (rows: { telegram_id: number | null; lang: string | null }[] | null) => {
+    for (const p of rows ?? []) if (p.telegram_id) byId.set(Number(p.telegram_id), p.lang);
+  };
+
+  if (audience === 'today') {
+    const { data: visits, error } = await db
+      .from('app_visits')
+      .select('user_id')
+      .eq('day', tashkentDay())
+      .not('user_id', 'is', null);
+    if (error) throw new Error(error.message);
+    const ids = [...new Set((visits ?? []).map((v) => String(v.user_id)))];
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error: e } = await db
+        .from('profiles')
+        .select('telegram_id, lang')
+        .in('id', ids.slice(i, i + 200));
+      if (e) throw new Error(e.message);
+      addProfiles(data);
+    }
+  } else {
+    const { data: profs, error } = await db
+      .from('profiles')
+      .select('telegram_id, lang')
+      .not('telegram_id', 'is', null);
+    if (error) throw new Error(error.message);
+    addProfiles(profs);
+    const { data: bots, error: e } = await db
+      .from('bot_users')
+      .select('telegram_id, language_code')
+      .eq('blocked', false);
+    if (e) throw new Error(e.message);
+    for (const b of bots ?? []) {
+      const id = Number(b.telegram_id);
+      if (!byId.has(id)) byId.set(id, b.language_code);
+    }
+  }
+
+  const { data: blocked } = await db.from('bot_users').select('telegram_id').eq('blocked', true);
+  for (const b of blocked ?? []) byId.delete(Number(b.telegram_id));
+  return [...byId].map(([id, lang]) => ({ id, lang }));
+}
+
+/** 20 tadan, soniyasiga bir guruh (Telegram cheklovi ~30 xabar/s) */
+async function broadcastFeedback(bot: Bot, audience: Audience, dry: boolean) {
+  const list = await recipients(audience);
+  if (dry) return { ok: true, dry: true, audience, recipients: list.length };
+  let sent = 0;
+  let failed = 0;
+  const blockedIds: number[] = [];
+  for (let i = 0; i < list.length; i += 20) {
+    const batch = list.slice(i, i + 20);
+    const results = await Promise.all(
+      batch.map(async (r) => {
+        try {
+          await bot.api.sendMessage(r.id, TEXTS[toLang(r.lang)].feedbackAsk);
+          return 'sent' as const;
+        } catch (e) {
+          return (e as { error_code?: number }).error_code === 403
+            ? ('blocked' as const)
+            : ('failed' as const);
+        }
+      }),
+    );
+    results.forEach((res, j) => {
+      if (res === 'sent') sent++;
+      else if (res === 'blocked') blockedIds.push(batch[j]!.id);
+      else failed++;
+    });
+    if (i + 20 < list.length) await new Promise((r) => setTimeout(r, 1100));
+  }
+  if (blockedIds.length) {
+    await admin().from('bot_users').update({ blocked: true }).in('telegram_id', blockedIds);
+  }
+  return { ok: true, audience, recipients: list.length, sent, blocked: blockedIds.length, failed };
+}
+
+const AUDIENCES: readonly Audience[] = ['admin', 'today', 'all'];
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('ok');
   const u = new URL(req.url);
@@ -330,6 +535,21 @@ Deno.serve(async (req) => {
       return Response.json(await setup(await r, u.searchParams.has('force')));
     } catch (e) {
       console.error('bot setup', e);
+      return Response.json({ ok: false, error: String(e) }, { status: 502 });
+    }
+  }
+
+  if (u.pathname.endsWith('/broadcast')) {
+    if (!(await isCronRequest(req))) return new Response('unauthorized', { status: 401 });
+    const r = getBot();
+    if (!r) return Response.json({ ok: false, error: 'BOT_TOKEN sozlanmagan' }, { status: 503 });
+    const body = (await req.json().catch(() => ({}))) as { audience?: string; dry?: boolean };
+    const audience = AUDIENCES.find((a) => a === body.audience);
+    if (!audience) return Response.json({ ok: false, error: 'audience?' }, { status: 400 });
+    try {
+      return Response.json(await broadcastFeedback((await r).bot, audience, body.dry === true));
+    } catch (e) {
+      console.error('broadcast', e);
       return Response.json({ ok: false, error: String(e) }, { status: 502 });
     }
   }

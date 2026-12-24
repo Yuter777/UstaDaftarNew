@@ -23,6 +23,10 @@ export interface BotTexts {
   loginDone: string;
   loginCancelled: string;
   loginExpired: string;
+  /** Fikr so‘rovi: ommaviy xabar va /fikr buyrug‘i */
+  feedbackAsk: string;
+  /** Fikr adminga yetkazilgach foydalanuvchiga */
+  feedbackThanks: string;
 }
 
 const mark = (on: boolean) => (on ? '✅' : '⬜️');
@@ -65,6 +69,15 @@ export const TEXTS: Record<Lang, BotTexts> = {
     loginDone: '✅ Tasdiqlandi. Saytga qayting — daftar o‘zi ochiladi.',
     loginCancelled: 'Kirish bekor qilindi.',
     loginExpired: 'Bu havola eskirgan. Saytda «Telegram orqali kirish»ni qayta bosing.',
+    feedbackAsk: lines(
+      'Assalomu alaykum! 👋',
+      'Usta Daftar’da nima noqulay yoki tushunarsiz bo‘ldi? Nima yetishmayapti?',
+      '',
+      'Shu yerga yozing yoki ovozli xabar yuboring 🎤 — har bir fikrni o‘qib, ilovani o‘zingiz uchun qulayroq qilamiz.',
+      '',
+      'Rahmat! 🙏',
+    ),
+    feedbackThanks: 'Rahmat! 🙏 Fikringiz yetib keldi — albatta ko‘rib chiqamiz.',
   },
   'uz-Cyrl': {
     start: 'Салом! Бу — Usta Daftar: давомат ва ҳисоб дафтари.\nПастдаги тугмани босинг.',
@@ -101,6 +114,15 @@ export const TEXTS: Record<Lang, BotTexts> = {
     loginDone: '✅ Тасдиқланди. Сайтга қайтинг — дафтар ўзи очилади.',
     loginCancelled: 'Кириш бекор қилинди.',
     loginExpired: 'Бу ҳавола эскирган. Сайтда «Telegram орқали кириш»ни қайта босинг.',
+    feedbackAsk: lines(
+      'Ассалому алайкум! 👋',
+      'Usta Daftar’да нима ноқулай ёки тушунарсиз бўлди? Нима етишмаяпти?',
+      '',
+      'Шу ерга ёзинг ёки овозли хабар юборинг 🎤 — ҳар бир фикрни ўқиб, иловани ўзингиз учун қулайроқ қиламиз.',
+      '',
+      'Раҳмат! 🙏',
+    ),
+    feedbackThanks: 'Раҳмат! 🙏 Фикрингиз етиб келди — албатта кўриб чиқамиз.',
   },
   ru: {
     start: 'Здравствуйте! Это Usta Daftar — табель и расчёты для мастеров.\nНажмите кнопку ниже.',
@@ -137,6 +159,15 @@ export const TEXTS: Record<Lang, BotTexts> = {
     loginDone: '✅ Подтверждено. Вернитесь на сайт — дафтар откроется сам.',
     loginCancelled: 'Вход отменён.',
     loginExpired: 'Ссылка устарела. Нажмите «Войти через Telegram» на сайте ещё раз.',
+    feedbackAsk: lines(
+      'Здравствуйте! 👋',
+      'Что в Usta Daftar неудобно или непонятно? Чего не хватает?',
+      '',
+      'Напишите сюда или отправьте голосовое 🎤 — читаем каждый отзыв и делаем приложение удобнее для вас.',
+      '',
+      'Спасибо! 🙏',
+    ),
+    feedbackThanks: 'Спасибо! 🙏 Ваш отзыв получен — обязательно посмотрим.',
   },
 };
 
@@ -157,6 +188,7 @@ export const SETUP: {
       { command: 'start', description: 'Daftarni ochish' },
       { command: 'qollanma', description: 'Qanday ishlatish — video' },
       { command: 'eslatmalar', description: 'Eslatmalarni yoqish / o‘chirish' },
+      { command: 'fikr', description: 'Fikr yoki taklif yozish' },
     ],
     shortDescription: 'Ustalar uchun davomat va hisob daftari',
     description:
@@ -171,6 +203,7 @@ export const SETUP: {
       { command: 'start', description: 'Открыть дафтар' },
       { command: 'qollanma', description: 'Как пользоваться — видео' },
       { command: 'eslatmalar', description: 'Напоминания' },
+      { command: 'fikr', description: 'Отзыв или предложение' },
     ],
     shortDescription: 'Табель и расчёты для мастеров',
     description:
