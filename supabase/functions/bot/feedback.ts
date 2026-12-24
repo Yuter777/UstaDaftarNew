@@ -84,11 +84,12 @@ export function withHeader(header: string, body: string | undefined, limit: numb
 }
 
 /**
- * Admin «reply» qilgan xabardan foydalanuvchi ID’si. Birinchi belgi olinadi:
- * u sarlavhada, foydalanuvchi matnidan oldin turadi (matndagi soxta belgi ishlamaydi).
+ * Admin «reply» qilgan xabardan foydalanuvchi ID’si: alohida qatordagi birinchi belgi.
+ * U sarlavhada, foydalanuvchi matnidan oldin turadi; ismga yozilgan belgi qator boshida
+ * bo‘lmaydi — soxta belgi ishlamaydi.
  */
 export function replyTarget(text: string | undefined | null): number | null {
-  const m = text?.match(/#u(\d{4,15})(?!\d)/);
+  const m = text?.match(/^#u(\d{4,15})$/m);
   return m ? Number(m[1]) : null;
 }
 

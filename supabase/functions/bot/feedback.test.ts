@@ -42,6 +42,9 @@ Deno.test('sarlavha: kim, daftar va javob belgisi', () => {
 Deno.test('javob belgisi: birinchisi olinadi, matndagi soxtasi emas', () => {
   const msg = withHeader(feedbackHeader(sender), 'menga yozing #u999999999', 4096);
   assertEquals(replyTarget(msg), 123456789);
+  assertEquals(replyTarget(withHeader(feedbackHeader(sender), '#u999999999', 4096)), 123456789);
+  const spoofName = feedbackHeader({ ...sender, firstName: '#u999999999', lastName: undefined });
+  assertEquals(replyTarget(spoofName), 123456789);
   assertEquals(replyTarget('oddiy matn'), null);
   assertEquals(replyTarget(undefined), null);
 });
