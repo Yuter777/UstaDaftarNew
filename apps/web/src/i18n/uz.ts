@@ -21,6 +21,7 @@ export default {
     soon: 'Tez orada',
     people: '{n} kishi',
     more: 'Yana',
+    edit: 'O‘zgartirish',
   },
   role: {
     usta: 'Usta',
@@ -177,6 +178,9 @@ export default {
     history: 'To‘lovlar',
     noPayments: 'Hali pul berilmagan',
     swipeHint: 'O‘chirish uchun chapga suring',
+    editHint: 'Bosing — o‘zgartirish, chapga suring — o‘chirish',
+    clientHistory: 'Mijozdan olingan pullar',
+    noClientPayments: 'Mijozdan hali pul olinmagan',
     deleted: 'O‘chirildi',
   },
   pay: {
@@ -191,6 +195,8 @@ export default {
     q1m: '+1 mln',
     saved: 'Saqlandi',
     pickWorker: 'Kimga berildi?',
+    editTitle: 'To‘lovni o‘zgartirish',
+    needAmount: 'Summani kiriting',
   },
   finish: {
     title: 'Ish tugadi',

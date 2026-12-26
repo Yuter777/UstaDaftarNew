@@ -3,8 +3,8 @@ import { ref } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 
-/** Chapga surib o‘chirish */
-defineEmits<{ remove: [] }>();
+/** Chapga surib o‘chirish; oddiy bosish — `tap` (masalan, tahrirlash) */
+const emit = defineEmits<{ remove: []; tap: [] }>();
 const { t } = useI18n();
 
 const W = 88;
@@ -14,12 +14,15 @@ let startX = 0;
 let startY = 0;
 let base = 0;
 let locked: 'h' | 'v' | null = null;
+/** Shu bosishda surildimi — surilgan bo‘lsa, `click` tap hisoblanmaydi */
+let swiped = false;
 
 function down(e: PointerEvent) {
   startX = e.clientX;
   startY = e.clientY;
   base = x.value;
   locked = null;
+  swiped = false;
   dragging.value = true;
 }
 
@@ -33,6 +36,7 @@ function move(e: PointerEvent) {
     if (locked === 'h') (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   if (locked !== 'h') return;
+  swiped = true;
   x.value = Math.min(0, Math.max(-W * 1.3, base + dx));
 }
 
@@ -44,6 +48,13 @@ function up() {
 
 function close() {
   x.value = 0;
+}
+
+function onClick() {
+  if (swiped) return;
+  // ochiq turgan bo‘lsa — avval yopiladi
+  if (x.value < 0) return close();
+  emit('tap');
 }
 defineExpose({ close });
 </script>
@@ -68,6 +79,7 @@ defineExpose({ close });
       @pointermove="move"
       @pointerup="up"
       @pointercancel="up"
+      @click="onClick"
     >
       <slot />
     </div>

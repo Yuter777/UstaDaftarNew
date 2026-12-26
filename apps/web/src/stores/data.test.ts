@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import type { Attendance, Site } from '@usta/core';
+import type { Attendance, Payment, Site } from '@usta/core';
 import type { TeamData } from '@/data/repo';
 
-const repo = vi.hoisted(() => ({ loadTeamData: vi.fn(), loadAttendance: vi.fn() }));
+const repo = vi.hoisted(() => ({
+  loadTeamData: vi.fn(),
+  loadAttendance: vi.fn(),
+  savePayment: vi.fn(),
+}));
 vi.mock('@/data', () => ({ getRepo: () => repo }));
 
 import { useDataStore } from './data';
@@ -85,5 +89,49 @@ describe('data store: arxiv davomati kerak bo‘lganda yuklanadi', () => {
     expect(d.hasAttendance('x')).toBe(true);
     expect(await d.ensureAttendance(['x'])).toBe(true);
     expect(repo.loadAttendance).not.toHaveBeenCalled();
+  });
+});
+
+const clientPay: Payment = {
+  id: 'p1',
+  objectId: 'a',
+  direction: 'in',
+  money: { amount: 1_000_000, currency: 'UZS', rateToUzs: 1, rateSource: 'cbu' },
+  paidAt: '2026-12-20',
+};
+
+describe('data store: to‘lovni o‘zgartirish', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.resetAllMocks();
+    repo.loadTeamData.mockResolvedValue({ ...teamData(), payments: [clientPay] });
+  });
+
+  it('summa va sana almashadi, id o‘sha qoladi', async () => {
+    repo.savePayment.mockResolvedValue(undefined);
+    const d = useDataStore();
+    await d.load();
+    const next = {
+      ...clientPay,
+      money: { ...clientPay.money, amount: 1_500_000 },
+      paidAt: '2026-12-21',
+    };
+
+    expect(await d.updatePayment(next)).toBe(true);
+
+    expect(d.payments).toHaveLength(1);
+    expect(d.payments[0]).toEqual(next);
+    expect(repo.savePayment).toHaveBeenCalledWith(next);
+  });
+
+  it('saqlanmasa — eski qiymat qaytadi', async () => {
+    repo.savePayment.mockRejectedValue(new Error('offline'));
+    const d = useDataStore();
+    await d.load();
+
+    const ok = await d.updatePayment({ ...clientPay, money: { ...clientPay.money, amount: 5 } });
+
+    expect(ok).toBe(false);
+    expect(d.payments[0]).toEqual(clientPay);
   });
 });

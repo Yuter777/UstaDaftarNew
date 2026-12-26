@@ -22,6 +22,7 @@ export default {
     soon: 'Скоро',
     people: '{n} чел.',
     more: 'Ещё',
+    edit: 'Изменить',
   },
   role: {
     usta: 'Уста',
@@ -178,6 +179,9 @@ export default {
     history: 'Выплаты',
     noPayments: 'Денег пока не давали',
     swipeHint: 'Смахните влево, чтобы удалить',
+    editHint: 'Нажмите — изменить, смахните влево — удалить',
+    clientHistory: 'Получено от клиента',
+    noClientPayments: 'От клиента пока ничего не получено',
     deleted: 'Удалено',
   },
   pay: {
@@ -192,6 +196,8 @@ export default {
     q1m: '+1 млн',
     saved: 'Сохранено',
     pickWorker: 'Кому дали?',
+    editTitle: 'Изменить платёж',
+    needAmount: 'Введите сумму',
   },
   finish: {
     title: 'Работа закончена',

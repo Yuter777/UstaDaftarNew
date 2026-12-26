@@ -58,7 +58,10 @@ function usdLine(workerId: string): string[] | null {
 const payOpen = ref(false);
 const payDir = ref<'out' | 'in'>('out');
 const payWorker = ref<string | null>(null);
+/** To‘lovni o‘zgartirish (null — yangi to‘lov) */
+const editing = ref<Payment | null>(null);
 function openPay(direction: 'out' | 'in' = 'out', workerId: string | null = null) {
+  editing.value = null;
   payDir.value = direction;
   payWorker.value = workerId;
   payOpen.value = true;
@@ -67,13 +70,36 @@ defineExpose({ openPay });
 
 const histOpen = ref(false);
 const histWorker = ref<string | null>(null);
+/** Mijozdan olingan pullar ro‘yxati (odamniki emas) */
+const histClient = ref(false);
 function openHistory(id: string) {
+  histClient.value = false;
   histWorker.value = id;
   histOpen.value = true;
 }
-function payFromHistory(id: string) {
+function openClientHistory() {
+  histClient.value = true;
+  histWorker.value = null;
+  histOpen.value = true;
+}
+/** Ro‘yxat yopilib bo‘lgach keyingi oyna ochiladi (ikki sheet ustma-ust chiqmasin) */
+function fromHistory(next: () => void) {
   histOpen.value = false;
-  setTimeout(() => openPay('out', id), 220);
+  setTimeout(next, 220);
+}
+function payFromHistory(id: string | null) {
+  fromHistory(() => openPay(id ? 'out' : 'in', id));
+}
+function editFromHistory(p: Payment) {
+  fromHistory(() => {
+    editing.value = p;
+    payDir.value = p.direction;
+    payWorker.value = p.workerId ?? null;
+    payOpen.value = true;
+  });
+}
+function totalFromHistory() {
+  fromHistory(() => (totalOpen.value = true));
 }
 
 const totalOpen = ref(false);
@@ -95,7 +121,7 @@ function pressEnd() {
 }
 function cardClick() {
   if (longPressed) return;
-  openPay('in');
+  openClientHistory();
 }
 </script>
 
@@ -113,7 +139,7 @@ function cardClick() {
       @pointercancel="pressEnd"
       @contextmenu.prevent
       @click="cardClick"
-      @keydown.enter="openPay('in')"
+      @keydown.enter="openClientHistory()"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="text-16 font-semibold text-white/75">{{ t('money.clientPaid') }}</span>
@@ -290,12 +316,16 @@ function cardClick() {
       :site="site"
       :initial-direction="payDir"
       :initial-worker-id="payWorker"
+      :editing="editing"
     />
     <PaymentHistorySheet
       v-model:open="histOpen"
       :site="site"
       :worker-id="histWorker"
+      :client="histClient"
       @pay="payFromHistory"
+      @edit="editFromHistory"
+      @edit-total="totalFromHistory"
     />
     <TotalSheet v-model:open="totalOpen" :site="site" />
     <PromiseSheet v-model:open="promiseOpen" :site="site" />

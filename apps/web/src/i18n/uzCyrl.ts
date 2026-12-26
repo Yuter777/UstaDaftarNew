@@ -24,6 +24,7 @@ export default {
     soon: 'Тез орада',
     people: '{n} киши',
     more: 'Яна',
+    edit: 'Ўзгартириш',
   },
   role: {
     usta: 'Уста',
@@ -180,6 +181,9 @@ export default {
     history: 'Тўловлар',
     noPayments: 'Ҳали пул берилмаган',
     swipeHint: 'Ўчириш учун чапга суринг',
+    editHint: 'Босинг — ўзгартириш, чапга суринг — ўчириш',
+    clientHistory: 'Мижоздан олинган пуллар',
+    noClientPayments: 'Мижоздан ҳали пул олинмаган',
     deleted: 'Ўчирилди',
   },
   pay: {
@@ -194,6 +198,8 @@ export default {
     q1m: '+1 млн',
     saved: 'Сақланди',
     pickWorker: 'Кимга берилди?',
+    editTitle: 'Тўловни ўзгартириш',
+    needAmount: 'Суммани киритинг',
   },
   finish: {
     title: 'Иш тугади',

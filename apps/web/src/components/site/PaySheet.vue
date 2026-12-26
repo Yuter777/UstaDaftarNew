@@ -1,16 +1,26 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Check } from 'lucide-vue-next';
-import { roundMoney, type Currency, type RateSource, type Site } from '@usta/core';
+import { Check, Trash2 } from 'lucide-vue-next';
+import {
+  roundMoney,
+  toUzs,
+  type Currency,
+  type Money,
+  type Payment,
+  type RateSource,
+  type Site,
+} from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
 import { telegram } from '@/lib/telegram';
 import { useDataStore } from '@/stores/data';
 import { useFxStore } from '@/stores/fx';
 import { useUiStore } from '@/stores/ui';
+import { useFormFeedback } from '@/composables/useFormFeedback';
 import BottomSheet from '@/components/ui/BottomSheet.vue';
 import BigButton from '@/components/ui/BigButton.vue';
 import Chip from '@/components/ui/Chip.vue';
+import FieldError from '@/components/ui/FieldError.vue';
 import NumberInput from '@/components/NumberInput.vue';
 import CurrencySwitch from '@/components/CurrencySwitch.vue';
 import FxRow from '@/components/FxRow.vue';
@@ -20,6 +30,8 @@ const props = defineProps<{
   site: Site;
   initialDirection: 'out' | 'in';
   initialWorkerId?: string | null;
+  /** Berilsa — yangi to‘lov emas, shu to‘lovni o‘zgartirish */
+  editing?: Payment | null;
 }>();
 const open = defineModel<boolean>('open', { required: true });
 const { t } = useI18n();
@@ -27,6 +39,7 @@ const f = useFmt();
 const data = useDataStore();
 const fx = useFxStore();
 const ui = useUiStore();
+const fail = useFormFeedback();
 
 const direction = ref<'out' | 'in'>('out');
 const workerId = ref<string | null>(null);
@@ -37,16 +50,31 @@ const rateSource = ref<RateSource>('cbu');
 const paidAt = ref(data.today);
 const saving = ref(false);
 const tried = ref(false);
+/** Tahrirlashda valyutani qo‘yganda summa tozalanib ketmasin */
+let keepAmount = false;
 
 watch(open, async (v) => {
   if (!v) return;
+  tried.value = false;
+  const e = props.editing;
+  if (e) {
+    direction.value = e.direction;
+    workerId.value = e.workerId ?? null;
+    if (currency.value !== e.money.currency) keepAmount = true;
+    currency.value = e.money.currency;
+    amount.value = e.money.amount;
+    paidAt.value = e.paidAt;
+    rateSource.value = e.money.rateSource;
+    if (e.money.currency === 'USD') rate.value = e.money.rateToUzs;
+    else rate.value = await fx.ensure();
+    return;
+  }
   direction.value = props.initialDirection;
   workerId.value = props.initialWorkerId ?? null;
   amount.value = null;
   currency.value = 'UZS';
   paidAt.value = data.today;
   rateSource.value = 'cbu';
-  tried.value = false;
   rate.value = await fx.ensure();
 });
 
@@ -77,8 +105,24 @@ const quick = computed(() =>
 );
 
 watch(currency, () => {
+  if (keepAmount) {
+    keepAmount = false;
+    return;
+  }
   amount.value = null;
 });
+
+/**
+ * Tahrirlashda eski summa hisobda allaqachon bor: ko‘rsatkich faqat farqqa o‘zgaradi
+ * (o‘sha odam / mijoz bo‘lsa). Boshqa odamga o‘tkazilsa — butun summa yangisiga.
+ */
+const alreadyCounted = computed(() => {
+  const e = props.editing;
+  if (!e || e.direction !== direction.value) return 0;
+  if (direction.value === 'out' && e.workerId !== workerId.value) return 0;
+  return toUzs(e.money);
+});
+const delta = computed(() => amountUzs.value - alreadyCounted.value);
 
 const preview = computed(() => {
   const s = settlement.value;
@@ -88,7 +132,7 @@ const preview = computed(() => {
     return {
       label: t('pay.debtRemains'),
       from: s.clientDebt,
-      to: s.clientDebt - amountUzs.value,
+      to: s.clientDebt - delta.value,
     };
   }
   const row = s.rows.find((r) => r.workerId === workerId.value);
@@ -98,39 +142,64 @@ const preview = computed(() => {
     return {
       label: t('pay.remainsFor', { name }),
       from: row.remaining,
-      to: row.remaining - amountUzs.value,
+      to: row.remaining - delta.value,
     };
   }
-  return { label: t('money.received'), from: row.paid, to: row.paid + amountUzs.value };
+  return { label: t('money.received'), from: row.paid, to: row.paid + delta.value };
 });
 
-const valid = computed(
-  () => (amount.value ?? 0) > 0 && (direction.value === 'in' || Boolean(workerId.value)),
-);
+const workerMissing = computed(() => direction.value === 'out' && !workerId.value);
+const amountMissing = computed(() => !((amount.value ?? 0) > 0));
+
+function money(): Money {
+  return currency.value === 'USD'
+    ? {
+        amount: roundMoney(amount.value ?? 0, 'USD'),
+        currency: 'USD',
+        rateToUzs: rate.value,
+        rateSource: rateSource.value,
+      }
+    : { amount: amount.value ?? 0, currency: 'UZS', rateToUzs: 1, rateSource: 'cbu' };
+}
 
 async function save() {
+  if (saving.value) return;
   tried.value = true;
-  if (!valid.value || saving.value) return;
+  if (workerMissing.value) return fail(t('pay.pickWorker'));
+  if (amountMissing.value) {
+    return fail(t('pay.needAmount'), document.getElementById('pay-amount'));
+  }
   saving.value = true;
-  const ok = await data.addPayment({
-    objectId: props.site.id,
-    workerId: direction.value === 'out' ? (workerId.value ?? undefined) : undefined,
-    direction: direction.value,
-    money:
-      currency.value === 'USD'
-        ? {
-            amount: roundMoney(amount.value ?? 0, 'USD'),
-            currency: 'USD',
-            rateToUzs: rate.value,
-            rateSource: rateSource.value,
-          }
-        : { amount: amount.value ?? 0, currency: 'UZS', rateToUzs: 1, rateSource: 'cbu' },
-    paidAt: paidAt.value,
-  });
+  const target = direction.value === 'out' ? (workerId.value ?? undefined) : undefined;
+  const ok = props.editing
+    ? await data.updatePayment({
+        ...props.editing,
+        workerId: target,
+        money: money(),
+        paidAt: paidAt.value,
+      })
+    : await data.addPayment({
+        objectId: props.site.id,
+        workerId: target,
+        direction: direction.value,
+        money: money(),
+        paidAt: paidAt.value,
+      });
   saving.value = false;
   if (ok) {
     telegram.notify('success');
     ui.toast(t('pay.saved'), 'ok');
+    open.value = false;
+  }
+}
+
+async function remove() {
+  if (!props.editing || saving.value) return;
+  saving.value = true;
+  const ok = await data.deletePayment(props.editing.id);
+  saving.value = false;
+  if (ok) {
+    ui.toast(t('money.deleted'));
     open.value = false;
   }
 }
@@ -139,7 +208,10 @@ async function save() {
 <template>
   <BottomSheet v-model:open="open" :closable="true">
     <template #header>
-      <div class="flex min-w-0 flex-1 items-center gap-1 rounded-[16px] bg-bg p-1">
+      <h2 v-if="editing" class="min-w-0 flex-1 truncate text-22 leading-tight font-extrabold">
+        {{ t('pay.editTitle') }}
+      </h2>
+      <div v-else class="flex min-w-0 flex-1 items-center gap-1 rounded-[16px] bg-bg p-1">
         <button
           v-for="d in ['out', 'in'] as const"
           :key="d"
@@ -166,9 +238,7 @@ async function save() {
             {{ data.workerById.get(m.workerId)?.name }}
           </Chip>
         </div>
-        <p v-if="tried && !workerId" class="mt-2 text-15 font-semibold text-accent-text">
-          {{ t('pay.pickWorker') }}
-        </p>
+        <FieldError v-if="tried && workerMissing" class="!mt-2" :text="t('pay.pickWorker')" />
       </div>
       <div
         v-else-if="settlement?.clientDebt !== null && settlement?.clientDebt !== undefined"
@@ -182,6 +252,7 @@ async function save() {
         class="flex items-center gap-2 rounded-[16px] border-2 border-accent bg-surface py-2 pr-2 pl-4"
       >
         <NumberInput
+          id="pay-amount"
           v-model="amount"
           :decimals="currency === 'USD'"
           :label="t('pay.amount')"
@@ -189,6 +260,7 @@ async function save() {
         />
         <CurrencySwitch v-model="currency" />
       </div>
+      <FieldError v-if="tried && amountMissing" class="!-mt-2" :text="t('pay.needAmount')" />
 
       <div class="grid grid-cols-[1fr_1fr_1fr_auto] gap-2">
         <button
@@ -238,6 +310,9 @@ async function save() {
           <Check :size="24" :stroke-width="2.75" />{{ t('common.save') }}
         </BigButton>
       </div>
+      <BigButton v-if="editing" variant="secondary" size="md" :disabled="saving" @click="remove">
+        <Trash2 :size="20" :stroke-width="2.25" />{{ t('common.delete') }}
+      </BigButton>
     </div>
   </BottomSheet>
 </template>

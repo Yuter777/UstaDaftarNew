@@ -417,6 +417,12 @@ export const useDataStore = defineStore('data', () => {
     );
   }
 
+  /** Yozilgan to‘lovni o‘zgartirish (summa, valyuta, sana, kimga) — id o‘sha qoladi */
+  async function updatePayment(p: Payment): Promise<boolean> {
+    const undo = upsertLocal(payments.value, p, (x) => x.id === p.id);
+    return persist(undo, () => repo.savePayment(p));
+  }
+
   async function deletePayment(id: string): Promise<boolean> {
     const i = payments.value.findIndex((p) => p.id === id);
     if (i < 0) return false;
@@ -524,6 +530,7 @@ export const useDataStore = defineStore('data', () => {
     setAttendance,
     cycleAttendance,
     addPayment,
+    updatePayment,
     deletePayment,
     finishSite,
     reopenSite,
