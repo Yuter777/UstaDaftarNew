@@ -27,6 +27,8 @@ export interface BotTexts {
   feedbackAsk: string;
   /** Fikr adminga yetkazilgach foydalanuvchiga */
   feedbackThanks: string;
+  /** Yangiliklar videosining izohi (ommaviy xabar) */
+  news: string;
 }
 
 const mark = (on: boolean) => (on ? '✅' : '⬜️');
@@ -78,6 +80,19 @@ export const TEXTS: Record<Lang, BotTexts> = {
       'Rahmat! 🙏',
     ),
     feedbackThanks: 'Rahmat! 🙏 Fikringiz yetib keldi — albatta ko‘rib chiqamiz.',
+    news: lines(
+      'Usta Daftar’da yangiliklar! 🔥',
+      '',
+      '✏️ Odamni o‘zgartirish: ismi, usta yoki shogird, qancha oladi',
+      '🗑 Odam va obyektni o‘chirish',
+      '📅 Obyekt nomi va boshlangan kunini o‘zgartirish',
+      '➕ Odam qo‘shganda summa yozish shart emas',
+      '✅ O‘tgan kun bosilsa — avval tanlov oynasi',
+      '🕘 «Tarix» — davomatdagi o‘zgarishlar',
+      '🔔 Aqlli eslatma — belgilagan bo‘lsangiz, bezovta qilmaydi',
+      '',
+      'Daftarni ochib ko‘ring 👇',
+    ),
   },
   'uz-Cyrl': {
     start: 'Салом! Бу — Usta Daftar: давомат ва ҳисоб дафтари.\nПастдаги тугмани босинг.',
@@ -123,6 +138,19 @@ export const TEXTS: Record<Lang, BotTexts> = {
       'Раҳмат! 🙏',
     ),
     feedbackThanks: 'Раҳмат! 🙏 Фикрингиз етиб келди — албатта кўриб чиқамиз.',
+    news: lines(
+      'Usta Daftar’да янгиликлар! 🔥',
+      '',
+      '✏️ Одамни ўзгартириш: исми, уста ёки шогирд, қанча олади',
+      '🗑 Одам ва объектни ўчириш',
+      '📅 Объект номи ва бошланган кунини ўзгартириш',
+      '➕ Одам қўшганда сумма ёзиш шарт эмас',
+      '✅ Ўтган кун босилса — аввал танлов ойнаси',
+      '🕘 «Тарих» — давоматдаги ўзгаришлар',
+      '🔔 Ақлли эслатма — белгилаган бўлсангиз, безовта қилмайди',
+      '',
+      'Дафтарни очиб кўринг 👇',
+    ),
   },
   ru: {
     start: 'Здравствуйте! Это Usta Daftar — табель и расчёты для мастеров.\nНажмите кнопку ниже.',
@@ -168,6 +196,19 @@ export const TEXTS: Record<Lang, BotTexts> = {
       'Спасибо! 🙏',
     ),
     feedbackThanks: 'Спасибо! 🙏 Ваш отзыв получен — обязательно посмотрим.',
+    news: lines(
+      'Новое в Usta Daftar! 🔥',
+      '',
+      '✏️ Можно менять работника: имя, уста или шогирд, сколько получает',
+      '🗑 Удаление работника и объекта',
+      '📅 Можно менять название объекта и дату начала',
+      '➕ При добавлении работника сумму можно не указывать',
+      '✅ Прошлый день — сначала окно выбора, случайно не нажмёте',
+      '🕘 «История» — изменения в табеле',
+      '🔔 Умное напоминание — если уже отметили, не беспокоит',
+      '',
+      'Откройте дафтар 👇',
+    ),
   },
 };
 

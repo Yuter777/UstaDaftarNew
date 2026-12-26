@@ -42,16 +42,27 @@ const name = ref('');
 const role = ref<RoleTag>('shogird');
 const phone = ref('');
 
+// Odam yangilansa (masalan, to‘lov turi saqlansa) saqlanmagan tahrir yo‘qolmasin:
+// faqat foydalanuvchi o‘zgartirmagan maydonlar yangilanadi
 watch(
   worker,
-  (w) => {
+  (w, prev) => {
     if (!w) return;
-    name.value = w.name;
-    role.value = w.roleTag;
-    phone.value = w.phone ?? '';
+    const fresh = !prev || prev.id !== w.id;
+    if (fresh || name.value === prev.name) name.value = w.name;
+    if (fresh || role.value === prev.roleTag) role.value = w.roleTag;
+    if (fresh || phone.value === (prev.phone ?? '')) phone.value = w.phone ?? '';
   },
   { immediate: true },
 );
+
+function syncForm() {
+  const w = worker.value;
+  if (!w) return;
+  name.value = w.name;
+  role.value = w.roleTag;
+  phone.value = w.phone ?? '';
+}
 
 const dirty = computed(
   () =>
@@ -69,7 +80,10 @@ async function save() {
     roleTag: role.value,
     phone: phone.value.trim() || undefined,
   });
-  if (ok) ui.toast(t('person.saved'), 'ok');
+  if (ok) {
+    syncForm(); // bosh harf bilan yozilgan ism maydonga qaytadi
+    ui.toast(t('person.saved'), 'ok');
+  }
 }
 
 /** Arxivdagi obyektlar ham ko‘rsatiladi — ularning davomati shu yerda yuklanadi */

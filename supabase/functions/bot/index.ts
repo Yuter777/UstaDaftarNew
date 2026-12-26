@@ -8,8 +8,10 @@
 //
 // Saytga kirish: /start login_<token> → «Ha, kiraman» / «Yo‘q» (qarang: _shared/botLogin.ts).
 //
-// POST /bot/broadcast (`x-cron-secret`) — fikr so‘rovini yuborish:
-//   {"audience":"admin"|"today"|"all","dry":true?}. today — bugun ilovaga kirganlar (Toshkent kuni).
+// POST /bot/broadcast (`x-cron-secret`) — ommaviy xabar:
+//   {"audience":"admin"|"today"|"all","kind":"feedback"|"news"?,"dry":true?}.
+//   today — bugun ilovaga kirganlar (Toshkent kuni). kind: feedback — fikr so‘rovi (standart),
+//   news — yangiliklar videosi + izoh + «Daftarni ochish». Takror yuborishdan himoya yo‘q — bir marta chaqiring.
 import { Bot, InlineKeyboard, webhookCallback, type Context } from 'grammy';
 import { admin } from '../_shared/admin.ts';
 import { describeDevice, isExpired, tokenFromStart } from '../_shared/botLogin.ts';
@@ -431,9 +433,21 @@ async function setup({ bot, secret }: Ready, force: boolean) {
   };
 }
 
-// ---------- fikr so‘rovini ommaviy yuborish ----------
+// ---------- ommaviy xabar (fikr so‘rovi, yangiliklar) ----------
 
 type Audience = 'admin' | 'today' | 'all';
+type BroadcastKind = 'feedback' | 'news';
+
+/**
+ * Yangiliklar videosi (dekabr 2026). Sayt bilan birga joylanadi: apps/web/public/video/yangiliklar.mp4.
+ * Manba: marketing/yangiliklar/.
+ */
+const NEWS_VIDEO = {
+  url: `${WEB_APP_URL}/video/yangiliklar.mp4`,
+  width: 720,
+  height: 1280,
+  duration: 36,
+};
 interface Recipient {
   id: number;
   lang: string | null;
@@ -487,19 +501,55 @@ async function recipients(audience: Audience): Promise<Recipient[]> {
   return [...byId].map(([id, lang]) => ({ id, lang }));
 }
 
+/**
+ * Yangiliklar: video + izoh. Birinchi yuborishda Telegram videoni URL’dan yuklaydi,
+ * keyin file_id ishlatiladi. Video ketmasa — izohning o‘zi (403 — bloklagan — yuqoriga uzatiladi).
+ */
+function newsSender(bot: Bot) {
+  let fileId: string | null = null;
+  return async (r: Recipient) => {
+    const T = TEXTS[toLang(r.lang)];
+    const reply_markup = openKeyboard(T);
+    try {
+      const msg = await bot.api.sendVideo(r.id, fileId ?? NEWS_VIDEO.url, {
+        caption: T.news,
+        reply_markup,
+        width: NEWS_VIDEO.width,
+        height: NEWS_VIDEO.height,
+        duration: NEWS_VIDEO.duration,
+        supports_streaming: true,
+      });
+      fileId = msg.video?.file_id ?? fileId;
+    } catch (e) {
+      if ((e as { error_code?: number }).error_code === 403) throw e;
+      console.warn('news video', String(e));
+      await bot.api.sendMessage(r.id, T.news, { reply_markup });
+    }
+  };
+}
+
 /** 20 tadan, soniyasiga bir guruh (Telegram cheklovi ~30 xabar/s) */
-async function broadcastFeedback(bot: Bot, audience: Audience, dry: boolean) {
+async function broadcast(bot: Bot, audience: Audience, kind: BroadcastKind, dry: boolean) {
   const list = await recipients(audience);
-  if (dry) return { ok: true, dry: true, audience, recipients: list.length };
+  if (dry) return { ok: true, dry: true, audience, kind, recipients: list.length };
+  const send =
+    kind === 'news'
+      ? newsSender(bot)
+      : async (r: Recipient) => {
+          await bot.api.sendMessage(r.id, TEXTS[toLang(r.lang)].feedbackAsk);
+        };
   let sent = 0;
   let failed = 0;
   const blockedIds: number[] = [];
-  for (let i = 0; i < list.length; i += 20) {
-    const batch = list.slice(i, i + 20);
+  // Video: birinchisi alohida — Telegram file_id bersin, qolganlar qayta yuklamasin
+  const first = kind === 'news' ? 1 : 20;
+  for (let i = 0; i < list.length;) {
+    const size = i === 0 ? first : 20;
+    const batch = list.slice(i, i + size);
     const results = await Promise.all(
       batch.map(async (r) => {
         try {
-          await bot.api.sendMessage(r.id, TEXTS[toLang(r.lang)].feedbackAsk);
+          await send(r);
           return 'sent' as const;
         } catch (e) {
           return (e as { error_code?: number }).error_code === 403
@@ -513,15 +563,25 @@ async function broadcastFeedback(bot: Bot, audience: Audience, dry: boolean) {
       else if (res === 'blocked') blockedIds.push(batch[j]!.id);
       else failed++;
     });
-    if (i + 20 < list.length) await new Promise((r) => setTimeout(r, 1100));
+    i += size;
+    if (i < list.length) await new Promise((r) => setTimeout(r, 1100));
   }
   if (blockedIds.length) {
     await admin().from('bot_users').update({ blocked: true }).in('telegram_id', blockedIds);
   }
-  return { ok: true, audience, recipients: list.length, sent, blocked: blockedIds.length, failed };
+  return {
+    ok: true,
+    audience,
+    kind,
+    recipients: list.length,
+    sent,
+    blocked: blockedIds.length,
+    failed,
+  };
 }
 
 const AUDIENCES: readonly Audience[] = ['admin', 'today', 'all'];
+const KINDS: readonly BroadcastKind[] = ['feedback', 'news'];
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('ok');
@@ -543,11 +603,17 @@ Deno.serve(async (req) => {
     if (!(await isCronRequest(req))) return new Response('unauthorized', { status: 401 });
     const r = getBot();
     if (!r) return Response.json({ ok: false, error: 'BOT_TOKEN sozlanmagan' }, { status: 503 });
-    const body = (await req.json().catch(() => ({}))) as { audience?: string; dry?: boolean };
+    const body = (await req.json().catch(() => ({}))) as {
+      audience?: string;
+      kind?: string;
+      dry?: boolean;
+    };
     const audience = AUDIENCES.find((a) => a === body.audience);
     if (!audience) return Response.json({ ok: false, error: 'audience?' }, { status: 400 });
+    const kind = body.kind === undefined ? 'feedback' : KINDS.find((k) => k === body.kind);
+    if (!kind) return Response.json({ ok: false, error: 'kind?' }, { status: 400 });
     try {
-      return Response.json(await broadcastFeedback((await r).bot, audience, body.dry === true));
+      return Response.json(await broadcast((await r).bot, audience, kind, body.dry === true));
     } catch (e) {
       console.error('broadcast', e);
       return Response.json({ ok: false, error: String(e) }, { status: 502 });
