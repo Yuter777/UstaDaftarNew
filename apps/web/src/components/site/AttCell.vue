@@ -6,6 +6,8 @@ defineProps<{
   status: DayStatus | null;
   today?: boolean;
   disabled?: boolean;
+  /** obyekt boshlanishidan oldingi kun: xira, lekin bosilsa sababi tushuntiriladi */
+  locked?: boolean;
   /** yordamchi: bo‘sh o‘tgan kun "–" */
   dash?: boolean;
   label: string;
@@ -26,14 +28,16 @@ defineEmits<{ tap: [] }>();
       status === null && dash && !today && 'text-line-strong',
       today && status !== null && 'ring-2 ring-highlight ring-offset-0',
       disabled && 'opacity-45',
+      locked && 'border-dashed opacity-30',
     ]"
     :disabled="disabled"
+    :aria-disabled="locked || undefined"
     :aria-label="label"
     @click="$emit('tap')"
   >
     <Check v-if="status === 'full'" :size="24" :stroke-width="3" />
     <span v-else-if="status === 'half'" class="text-19 font-extrabold">½</span>
     <X v-else-if="status === 'absent'" :size="22" :stroke-width="2.25" />
-    <span v-else-if="dash && !disabled" class="text-20 font-bold">–</span>
+    <span v-else-if="dash && !disabled && !locked" class="text-20 font-bold">–</span>
   </button>
 </template>

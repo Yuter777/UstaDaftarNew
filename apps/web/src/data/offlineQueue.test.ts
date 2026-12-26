@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Attendance } from '@usta/core';
-import { applyAttendanceOp, applyOp, createQueue, type Op } from './offlineQueue';
+import { applyAttendanceOp, applyOp, createQueue, opRefs, type Op } from './offlineQueue';
 import type { TeamData } from './repo';
 
 class MemStorage {
@@ -158,5 +158,75 @@ describe('applyAttendanceOp', () => {
     });
     list = applyAttendanceOp(list, { kind: 'payDel', id: 'p1' });
     expect(list).toEqual([a('2026-11-01', 'half')]);
+  });
+});
+
+describe('offlineQueue: odam/obyekt o‘chirilganda', () => {
+  it('unga tegishli kutilayotgan amallar tashlanadi, boshqalari qoladi', async () => {
+    let on = false;
+    const { q, sent } = setup({ online: () => on });
+    await q.enqueue(att('2026-11-01'));
+    await q.enqueue({
+      kind: 'att',
+      att: { objectId: 's1', workerId: 'w2', date: '2026-11-01', status: 'half' },
+    });
+    q.discard((op) => opRefs(op).workerId === 'w1');
+    await q.enqueue({ kind: 'workerDel', id: 'w1' });
+    on = true;
+    await q.flush();
+    expect(sent.map((o) => o.kind)).toEqual(['att', 'workerDel']);
+    expect(sent[0]).toMatchObject({ att: { workerId: 'w2' } });
+  });
+
+  it('oflayn nusxaga qo‘llash: odam va uning hamma yozuvlari olib tashlanadi', () => {
+    const d: TeamData = {
+      team: { id: 't', name: '' },
+      workers: [
+        {
+          id: 'w1',
+          teamId: 't',
+          name: 'A',
+          roleTag: 'usta',
+          defaultPayType: 'daily',
+          defaultRate: 0,
+        },
+        {
+          id: 'w2',
+          teamId: 't',
+          name: 'B',
+          roleTag: 'usta',
+          defaultPayType: 'daily',
+          defaultRate: 0,
+        },
+      ],
+      sites: [
+        {
+          id: 's1',
+          teamId: 't',
+          name: 'S',
+          startDate: '2026-11-01',
+          status: 'active',
+          totalMode: 'sum',
+        },
+      ],
+      objectWorkers: [
+        { objectId: 's1', workerId: 'w1', payType: 'daily', rate: 0, isHelper: false },
+        { objectId: 's1', workerId: 'w2', payType: 'daily', rate: 0, isHelper: false },
+      ],
+      attendance: [
+        { objectId: 's1', workerId: 'w1', date: '2026-11-01', status: 'full' },
+        { objectId: 's1', workerId: 'w2', date: '2026-11-01', status: 'full' },
+      ],
+      payments: [],
+      links: [],
+    };
+    applyOp(d, { kind: 'workerDel', id: 'w1' });
+    expect(d.workers.map((w) => w.id)).toEqual(['w2']);
+    expect(d.objectWorkers).toHaveLength(1);
+    expect(d.attendance).toHaveLength(1);
+    applyOp(d, { kind: 'siteDel', id: 's1' });
+    expect(d.sites).toHaveLength(0);
+    expect(d.objectWorkers).toHaveLength(0);
+    expect(d.attendance).toHaveLength(0);
   });
 });

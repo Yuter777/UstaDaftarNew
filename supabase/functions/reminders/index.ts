@@ -1,6 +1,10 @@
 // reminders — pg_cron chaqiradi (har kuni):
-//   13:00 UTC (18:00 Toshkent) { kind: 'attendance' } — bugun davomati belgilanmagan obyektlar
+//   13:00 UTC (18:00 Toshkent) { kind: 'attendance', stage: 'evening' } — bugun belgilanmagan,
+//                              ilovani bugun umuman ochmagan egalar
+//   17:00 UTC (22:00 Toshkent) { kind: 'attendance', stage: 'late' } — ilovani ochgan, lekin
+//                              hali belgilamagan egalar
 //   04:00 UTC (09:00 Toshkent) { kind: 'promise' }    — mijoz bugun pul berishga va’da qilgan
+// Faqat ishlayotgan obyektlar (SQL: faol, odami bor, oxirgi 14 kunda belgilangan yoki yangi).
 // Himoya: `x-cron-secret` = CRON_SECRET yoki Vault’dagi cron_secret (cron.ts).
 // Har bir eslatma kuniga bir marta (reminder_log).
 // O‘chirib qo‘yish: botda /eslatmalar (profiles.notify_*).
@@ -9,7 +13,14 @@ import { botToken, webAppUrl } from '../_shared/config.ts';
 import { isCronRequest } from '../_shared/cron.ts';
 import { appUrl, sendMessage } from '../_shared/tg.ts';
 import { tashkentToday } from '../fx-rate/cbu.ts';
-import { buildMessages, type Kind, type TargetRow } from './logic.ts';
+import {
+  buildMessages,
+  forStage,
+  type Kind,
+  parseStage,
+  type Stage,
+  type TargetRow,
+} from './logic.ts';
 
 async function targets(kind: Kind, date: string): Promise<TargetRow[]> {
   const fn = kind === 'attendance' ? 'reminder_targets_attendance' : 'reminder_targets_promise';
@@ -30,10 +41,14 @@ Deno.serve(async (req) => {
     return new Response('unauthorized', { status: 401 });
   }
   let kind: Kind;
+  let stage: Stage;
   try {
-    const b = (await req.json()) as { kind?: string };
-    if (b.kind !== 'attendance' && b.kind !== 'promise') throw new Error('kind');
+    const b = (await req.json()) as { kind?: string; stage?: string };
+    if (b.kind !== 'attendance' && b.kind !== 'promise') {
+      throw new Error('kind');
+    }
     kind = b.kind;
+    stage = parseStage(b.stage);
   } catch {
     return new Response('bad request', { status: 400 });
   }
@@ -45,7 +60,11 @@ Deno.serve(async (req) => {
   const db = admin();
 
   try {
-    const msgs = buildMessages(kind, await targets(kind, today));
+    const rows = await targets(kind, today);
+    const msgs =
+      kind === 'attendance'
+        ? buildMessages(kind, forStage(rows, stage), stage)
+        : buildMessages(kind, rows);
     let sent = 0;
     for (const m of msgs) {
       // kuniga bir marta: log allaqachon bo‘lsa (primary key) — o‘tkazib yuboramiz
@@ -59,7 +78,12 @@ Deno.serve(async (req) => {
       // 403 — foydalanuvchi botni bloklagan yoki /start bosmagan: e’tiborsiz
       if (r.ok) sent++;
     }
-    return Response.json({ kind, candidates: msgs.length, sent });
+    return Response.json({
+      kind,
+      stage: kind === 'attendance' ? stage : undefined,
+      candidates: msgs.length,
+      sent,
+    });
   } catch (e) {
     console.error('reminders', e);
     return new Response('error', { status: 500 });

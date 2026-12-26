@@ -47,6 +47,22 @@ export interface Attendance {
   status: DayStatus;
 }
 
+/**
+ * Davomat tarixi: o‘tgan kundagi belgi o‘zgartirilganda yoziladi
+ * (usta bilmay bosib yuborsa ham keyin ko‘rib, tuzatishi mumkin).
+ */
+export interface AttendanceChange {
+  id: string;
+  objectId: string;
+  workerId: string;
+  /** Qaysi kunning belgisi o‘zgardi (YYYY-MM-DD) */
+  date: string;
+  from: DayStatus | null;
+  to: DayStatus | null;
+  /** Qachon o‘zgartirildi (ISO) */
+  changedAt: string;
+}
+
 export interface Payment {
   id: string;
   objectId: string;

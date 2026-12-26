@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import type { PayType } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
@@ -28,10 +28,8 @@ function pick(p: PayType) {
   type.value = p;
 }
 
-const valid = computed(() => type.value === 'piece' || (val.value ?? 0) > 0);
-
+/** Summa majburiy emas — keyin ham yozish mumkin (0 = hali kiritilmagan) */
 function save() {
-  if (!valid.value) return;
   emit('save', { payType: type.value, value: type.value === 'piece' ? 0 : (val.value ?? 0) });
   open.value = false;
 }
@@ -89,7 +87,10 @@ const hint = (p: PayType) => {
         </p>
       </template>
       <template v-else>
-        <label class="label">{{ t(`payType.${type}Label`) }}</label>
+        <label class="label">
+          {{ t(`payType.${type}Label`) }}
+          <span class="font-normal">· {{ t('common.optional') }}</span>
+        </label>
         <div class="relative">
           <NumberInput
             v-model="val"
@@ -106,7 +107,7 @@ const hint = (p: PayType) => {
     </div>
 
     <div class="mt-5 mb-2">
-      <BigButton :disabled="!valid" @click="save">{{ t('common.done') }}</BigButton>
+      <BigButton @click="save">{{ t('common.done') }}</BigButton>
     </div>
   </BottomSheet>
 </template>

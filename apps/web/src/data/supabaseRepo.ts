@@ -1,9 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { toIsoDate, type Attendance } from '@usta/core';
+import { toIsoDate, type Attendance, type AttendanceChange } from '@usta/core';
 import { supabase } from '@/lib/supabase';
 import { splitByArchive } from './attendanceScope';
-import type { AttendanceRow, Database } from './database.types';
+import type { AttendanceChangeRow, AttendanceRow, Database } from './database.types';
 import {
+  attendanceChangeFromRow,
+  attendanceChangeToRow,
   attendanceFromRow,
   attendanceToRow,
   linkFromRow,
@@ -21,6 +23,7 @@ import {
   applyAttendanceOp,
   applyOp,
   createQueue,
+  opRefs,
   type OfflineQueue,
   type Op,
 } from './offlineQueue';
@@ -58,6 +61,11 @@ type Res = { error: { code?: string; message: string } | null; status: number };
 function check(r: Res): void {
   if (r.error) throw new DbError(r.status, r.error.code ?? '', r.error.message);
 }
+
+/** Jadval hali yaratilmagan (migratsiya qo‘llanmagan) — tarix ixtiyoriy, ilova ishlayveradi */
+const MISSING_TABLE = new Set(['42P01', 'PGRST205']);
+/** Shu id bilan yozuv allaqachon bor (oldingi urinish yetib borgan) */
+const DUPLICATE = '23505';
 
 function db(): SupabaseClient<Database> {
   return supabase() as unknown as SupabaseClient<Database>;
@@ -114,8 +122,12 @@ async function exec(op: Op): Promise<void> {
       return check(await d.from('teams').update({ name: op.team.name }).eq('id', op.team.id));
     case 'worker':
       return check(await d.from('workers').upsert(workerToRow(op.worker)));
+    case 'workerDel':
+      return check(await d.from('workers').delete().eq('id', op.id));
     case 'site':
       return check(await d.from('sites').upsert(siteToRow(op.site)));
+    case 'siteDel':
+      return check(await d.from('sites').delete().eq('id', op.id));
     case 'ow':
       return check(
         await d
@@ -157,6 +169,14 @@ async function exec(op: Op): Promise<void> {
           .eq('worker_id', op.workerId)
           .eq('revoked', false),
       );
+    case 'attChange': {
+      const r = await d
+        .from('attendance_changes')
+        .insert(attendanceChangeToRow(op.change, op.teamId));
+      const code = r.error?.code ?? '';
+      if (MISSING_TABLE.has(code) || code === DUPLICATE) return;
+      return check(r);
+    }
   }
 }
 
@@ -205,6 +225,9 @@ async function fetchTeamData(teamId: string): Promise<TeamData> {
     deferredSiteIds: later,
   };
 }
+
+const byNewest = (a: AttendanceChange, b: AttendanceChange) =>
+  a.changedAt < b.changedAt ? 1 : a.changedAt > b.changedAt ? -1 : 0;
 
 export function createSupabaseRepo(): Repo {
   let queue: OfflineQueue | null = null;
@@ -273,7 +296,16 @@ export function createSupabaseRepo(): Repo {
 
     saveTeam: (team) => put({ kind: 'team', team }),
     saveWorker: (worker) => put({ kind: 'worker', worker }),
+    deleteWorker(id) {
+      // Bazada hammasi cascade bilan o‘chadi — unga tegishli kutilayotgan amallar endi kerak emas
+      q().discard((op) => op.kind !== 'workerDel' && opRefs(op).workerId === id);
+      return put({ kind: 'workerDel', id });
+    },
     saveSite: (site) => put({ kind: 'site', site }),
+    deleteSite(id) {
+      q().discard((op) => op.kind !== 'siteDel' && opRefs(op).siteId === id);
+      return put({ kind: 'siteDel', id });
+    },
     saveObjectWorker: (ow) => put({ kind: 'ow', ow }),
     deleteObjectWorker: (objectId, workerId) => put({ kind: 'owDel', objectId, workerId }),
     saveAttendance: (att) => put({ kind: 'att', att }),
@@ -284,6 +316,30 @@ export function createSupabaseRepo(): Repo {
       return put({ kind: 'pay', payment, teamId });
     },
     deletePayment: (id) => put({ kind: 'payDel', id }),
+
+    async saveAttendanceChange(change) {
+      const teamId = await auth.currentTeamId();
+      return put({ kind: 'attChange', change, teamId });
+    },
+
+    async loadAttendanceChanges(siteId) {
+      const pending = q()
+        .pending()
+        .flatMap((op) =>
+          op.kind === 'attChange' && op.change.objectId === siteId ? [op.change] : [],
+        );
+      const r = await db()
+        .from('attendance_changes')
+        .select('*')
+        .eq('site_id', siteId)
+        .order('changed_at', { ascending: false })
+        .limit(300);
+      if (r.error && MISSING_TABLE.has(r.error.code ?? '')) return pending;
+      check(r);
+      const rows = ((r.data ?? []) as AttendanceChangeRow[]).map(attendanceChangeFromRow);
+      const seen = new Set(rows.map((c) => c.id));
+      return [...pending.filter((c) => !seen.has(c.id)), ...rows].sort(byNewest);
+    },
 
     async createShareLink(workerId) {
       // Token serverda yaratiladi — internet kerak. Avval navbat (odam hali yuborilmagan bo‘lishi mumkin).

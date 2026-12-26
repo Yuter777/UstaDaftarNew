@@ -38,18 +38,12 @@ watch(open, (v) => {
 
 const types: PayType[] = ['daily', 'percent', 'monthly', 'piece'];
 const nameMissing = computed(() => !name.value.trim());
-const amountMissing = computed(() => payType.value !== 'piece' && !((value.value ?? 0) > 0));
-const amountMsg = computed(() =>
-  t(payType.value === 'percent' ? 'personForm.needPercent' : 'personForm.needAmount'),
-);
 
 async function save() {
   if (saving.value) return;
   tried.value = true;
   if (nameMissing.value) return fail(t('personForm.needName'), nameEl.value);
-  if (amountMissing.value) {
-    return fail(amountMsg.value, document.getElementById('pf-amount'));
-  }
+  // Summa majburiy emas: keyin odam sahifasida yoki obyektda yoziladi
   saving.value = true;
   const w = await data.addWorker({
     name: name.value,
@@ -126,10 +120,10 @@ async function save() {
           <NumberInput
             id="pf-amount"
             v-model="value"
-            :input-class="tried && amountMissing ? 'field !border-accent' : 'field'"
+            input-class="field"
             :decimals="payType === 'percent'"
             :label="t(`payType.${payType}Label`)"
-            :placeholder="t(`payType.${payType}Label`)"
+            :placeholder="`${t(`payType.${payType}Label`)} · ${t('common.optional')}`"
           />
           <span
             class="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-17 text-muted"
@@ -137,7 +131,6 @@ async function save() {
             {{ payType === 'percent' ? '%' : t('common.som') }}
           </span>
         </div>
-        <FieldError v-if="tried && amountMissing" :text="amountMsg" />
       </div>
 
       <div v-if="withPhone">

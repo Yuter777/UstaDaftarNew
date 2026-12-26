@@ -8,6 +8,7 @@ import {
   settleSite,
   toIsoDate,
   type Attendance,
+  type AttendanceChange,
   type DayStatus,
   type Money,
   type ObjectWorker,
@@ -91,6 +92,8 @@ export const useDataStore = defineStore('data', () => {
   const attendance = ref<Attendance[]>([]);
   const payments = ref<Payment[]>([]);
   const links = ref<ShareLink[]>([]);
+  /** Davomat tarixi (o‘tgan kun o‘zgarishlari) — obyekt tarixini ochganda yuklanadi */
+  const changes = ref<AttendanceChange[]>([]);
   /** Davomati hali yuklanmagan (arxivdagi) obyektlar — `ensureAttendance` yuklaydi */
   const deferred = ref(new Set<string>());
   const attInflight = new Map<string, Promise<boolean>>();
@@ -318,6 +321,58 @@ export const useDataStore = defineStore('data', () => {
     return (await saveWorker(w)) ? w : null;
   }
 
+  /** Hozirgi holat nusxasi — o‘chirish muvaffaqiyatsiz bo‘lsa qaytarish uchun */
+  function snapshot() {
+    return {
+      workers: [...workers.value],
+      sites: [...sites.value],
+      objectWorkers: [...objectWorkers.value],
+      attendance: [...attendance.value],
+      payments: [...payments.value],
+      links: [...links.value],
+      changes: [...changes.value],
+    };
+  }
+
+  function restore(s: ReturnType<typeof snapshot>) {
+    workers.value = s.workers;
+    sites.value = s.sites;
+    objectWorkers.value = s.objectWorkers;
+    attendance.value = s.attendance;
+    payments.value = s.payments;
+    links.value = s.links;
+    changes.value = s.changes;
+  }
+
+  /** Odamni butunlay o‘chirish: obyektlardagi o‘rni, davomati, to‘lovlari, linklari bilan */
+  async function deleteWorker(id: string): Promise<boolean> {
+    const prev = snapshot();
+    workers.value = workers.value.filter((x) => x.id !== id);
+    objectWorkers.value = objectWorkers.value.filter((x) => x.workerId !== id);
+    attendance.value = attendance.value.filter((x) => x.workerId !== id);
+    payments.value = payments.value.filter((x) => x.workerId !== id);
+    links.value = links.value.filter((x) => x.workerId !== id);
+    changes.value = changes.value.filter((x) => x.workerId !== id);
+    return persist(
+      () => restore(prev),
+      () => repo.deleteWorker(id),
+    );
+  }
+
+  /** Obyektni butunlay o‘chirish: davomati, to‘lovlari, a’zolari bilan */
+  async function deleteSite(id: string): Promise<boolean> {
+    const prev = snapshot();
+    sites.value = sites.value.filter((x) => x.id !== id);
+    objectWorkers.value = objectWorkers.value.filter((x) => x.objectId !== id);
+    attendance.value = attendance.value.filter((x) => x.objectId !== id);
+    payments.value = payments.value.filter((x) => x.objectId !== id);
+    changes.value = changes.value.filter((x) => x.objectId !== id);
+    return persist(
+      () => restore(prev),
+      () => repo.deleteSite(id),
+    );
+  }
+
   async function saveSite(s: Site): Promise<boolean> {
     const undo = upsertLocal(sites.value, s, (x) => x.id === s.id);
     return persist(undo, () => repo.saveSite(s));
@@ -390,14 +445,65 @@ export const useDataStore = defineStore('data', () => {
       if (!prev) return true;
       const i = attendance.value.findIndex(match);
       attendance.value.splice(i, 1);
-      return persist(
+      const ok = await persist(
         () => attendance.value.push(prev),
         () => repo.deleteAttendance(siteId, workerId, date),
       );
+      if (ok) recordChange(siteId, workerId, date, prev.status, null);
+      return ok;
     }
     const next: Attendance = { objectId: siteId, workerId, date, status: st };
     const undo = upsertLocal(attendance.value, next, match);
-    return persist(undo, () => repo.saveAttendance(next));
+    const ok = await persist(undo, () => repo.saveAttendance(next));
+    if (ok) recordChange(siteId, workerId, date, prev?.status ?? null, st);
+    return ok;
+  }
+
+  /**
+   * O‘tgan kunning belgisi o‘zgarsa — tarixga yoziladi (bugungi belgilash yozilmaydi,
+   * aks holda tarix har kungi oddiy belgilar bilan to‘lib ketadi).
+   */
+  function recordChange(
+    siteId: string,
+    workerId: string,
+    date: string,
+    from: DayStatus | null,
+    to: DayStatus | null,
+  ) {
+    if (date >= today.value || from === to) return;
+    const c: AttendanceChange = {
+      id: newId(),
+      objectId: siteId,
+      workerId,
+      date,
+      from,
+      to,
+      changedAt: new Date().toISOString(),
+    };
+    changes.value.unshift(c);
+    // Tarix yordamchi ma’lumot: yozilmasa ham davomatning o‘zi saqlangan
+    repo.saveAttendanceChange(c).catch(() => undefined);
+  }
+
+  function changesOf(siteId: string): AttendanceChange[] {
+    return changes.value.filter((c) => c.objectId === siteId);
+  }
+
+  /** Obyekt tarixini serverdan olish (boshqa qurilmadagi o‘zgarishlar ham ko‘rinsin) */
+  async function loadChanges(siteId: string): Promise<boolean> {
+    try {
+      const rows = await repo.loadAttendanceChanges(siteId);
+      const ids = new Set(rows.map((c) => c.id));
+      const local = changes.value.filter((c) => c.objectId === siteId && !ids.has(c.id));
+      changes.value = [
+        ...changes.value.filter((c) => c.objectId !== siteId),
+        ...local,
+        ...rows,
+      ].sort((a, b) => (a.changedAt < b.changedAt ? 1 : a.changedAt > b.changedAt ? -1 : 0));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Katak: bo‘sh → ✓ → ½ → ✕ → bo‘sh */
@@ -501,6 +607,7 @@ export const useDataStore = defineStore('data', () => {
     links,
     status,
     today,
+    changes,
     // getters
     workerById,
     siteById,
@@ -518,11 +625,15 @@ export const useDataStore = defineStore('data', () => {
     currentSiteOf,
     sitesOfWorker,
     activeLink,
+    changesOf,
     // actions
     load,
     ensureAttendance,
     addWorker,
     saveWorker,
+    deleteWorker,
+    deleteSite,
+    loadChanges,
     createSite,
     updateSite,
     saveObjectWorker,

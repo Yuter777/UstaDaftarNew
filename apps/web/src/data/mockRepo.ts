@@ -1,13 +1,22 @@
-import { settleSite, toIsoDate, type Attendance, type ShareLink } from '@usta/core';
+import {
+  settleSite,
+  toIsoDate,
+  type Attendance,
+  type AttendanceChange,
+  type ShareLink,
+} from '@usta/core';
 import { newId, newToken } from '@/lib/id';
 import { telegram } from '@/lib/telegram';
 import { splitByArchive } from './attendanceScope';
+import { removeSite, removeWorker } from './offlineQueue';
 import type { AuthProvider, Repo, Session, SharedView, TeamData } from './repo';
 
 const DATA_KEY = 'usta-daftar:mock:v2';
 /** Eski namuna ma'lumotli kalit — endi ishlatilmaydi */
 const LEGACY_KEYS = ['usta-daftar:mock:v1'];
 const SESSION_KEY = 'usta-daftar:mock:session';
+/** Davomat tarixi alohida (TeamData’ga kirmaydi — Supabase’dagidek kerak bo‘lganda o‘qiladi) */
+const CHANGES_KEY = 'usta-daftar:mock:changes:v1';
 
 function read<T>(key: string): T | null {
   try {
@@ -58,6 +67,17 @@ export function createMockRepo(): Repo {
     mut(d);
     write(DATA_KEY, d);
     return Promise.resolve();
+  }
+
+  function changes(): AttendanceChange[] {
+    return read<AttendanceChange[]>(CHANGES_KEY) ?? [];
+  }
+
+  function dropChanges(match: (c: AttendanceChange) => boolean): void {
+    write(
+      CHANGES_KEY,
+      changes().filter((c) => !match(c)),
+    );
   }
 
   function upsert<T>(list: T[], item: T, match: (x: T) => boolean): void {
@@ -137,8 +157,18 @@ export function createMockRepo(): Repo {
       return commit((d) => upsert(d.workers, worker, (x) => x.id === worker.id));
     },
 
+    deleteWorker(id) {
+      dropChanges((c) => c.workerId === id);
+      return commit((d) => removeWorker(d, id));
+    },
+
     saveSite(site) {
       return commit((d) => upsert(d.sites, site, (x) => x.id === site.id));
+    },
+
+    deleteSite(id) {
+      dropChanges((c) => c.objectId === id);
+      return commit((d) => removeSite(d, id));
     },
 
     saveObjectWorker(ow) {
@@ -179,6 +209,16 @@ export function createMockRepo(): Repo {
       return commit((d) => {
         d.payments = d.payments.filter((x) => x.id !== id);
       });
+    },
+
+    async saveAttendanceChange(c) {
+      write(CHANGES_KEY, [...changes().filter((x) => x.id !== c.id), c]);
+    },
+
+    async loadAttendanceChanges(siteId) {
+      return changes()
+        .filter((c) => c.objectId === siteId)
+        .sort((a, b) => (a.changedAt < b.changedAt ? 1 : a.changedAt > b.changedAt ? -1 : 0));
     },
 
     async createShareLink(workerId) {

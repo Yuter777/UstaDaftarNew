@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
     :aria-label="t('guide.open')"
   >
     <div
-      class="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col px-4 pt-[max(12px,env(safe-area-inset-top))] sm:max-w-[620px] sm:px-6"
+      class="mx-auto flex min-h-0 w-full max-w-[480px] flex-1 flex-col px-4 pt-[max(12px,env(safe-area-inset-top),var(--tg-top))] sm:max-w-[620px] sm:px-6"
     >
       <!-- Tepa: orqaga, nuqtalar, o‘tkazib yuborish -->
       <div class="flex h-12 items-center justify-between">

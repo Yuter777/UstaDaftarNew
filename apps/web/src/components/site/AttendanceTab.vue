@@ -1,18 +1,21 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-vue-next';
-import { addDays, addMonths, siteWeekDates, type Site } from '@usta/core';
+import { CalendarClock, ChevronLeft, ChevronRight, History, Plus, X } from 'lucide-vue-next';
+import { addDays, addMonths, weekDates, type Site } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
 import { useTip } from '@/lib/guide';
 import { useDataStore } from '@/stores/data';
 import Segmented from '@/components/ui/Segmented.vue';
 import BigButton from '@/components/ui/BigButton.vue';
+import BottomSheet from '@/components/ui/BottomSheet.vue';
 import WeekGrid from './WeekGrid.vue';
 import MonthGrid from './MonthGrid.vue';
-import HelperSheet from './HelperSheet.vue';
+import AddPeopleSheet from './AddPeopleSheet.vue';
+import AttHistorySheet from './AttHistorySheet.vue';
 
 const props = defineProps<{ site: Site }>();
+const emit = defineEmits<{ editSite: [] }>();
 const { t } = useI18n();
 const f = useFmt();
 const data = useDataStore();
@@ -20,7 +23,8 @@ const data = useDataStore();
 const mode = ref<'week' | 'month'>('week');
 const anchor = ref(data.today);
 const members = computed(() => data.membersOf(props.site.id));
-const week = computed(() => siteWeekDates(anchor.value, props.site.startDate));
+/** Hafta doim dushanbadan yakshanbagacha */
+const week = computed(() => weekDates(anchor.value));
 
 const title = computed(() => {
   if (mode.value === 'month') return f.monthYear(anchor.value);
@@ -43,6 +47,14 @@ const canPrev = computed(() => {
 });
 
 const helperOpen = ref(false);
+const historyOpen = ref(false);
+
+// Obyekt boshlanishidan oldingi kun bosildi — nima uchun belgilanmasligini tushuntiramiz
+const beforeOpen = ref(false);
+function editStart() {
+  beforeOpen.value = false;
+  setTimeout(() => emit('editSite'), 220);
+}
 
 /** Birinchi davomatgacha: katakchani qanday bosish (bir marta, yopilsa qaytmaydi) */
 const tip = useTip('attendance');
@@ -114,20 +126,52 @@ const showTip = computed(
       {{ t('site.noMembers') }}
     </p>
     <template v-else>
-      <WeekGrid v-if="mode === 'week'" :site="site" :anchor="anchor" :members="members" />
-      <MonthGrid v-else :site="site" :anchor="anchor" :members="members" />
+      <WeekGrid
+        v-if="mode === 'week'"
+        :site="site"
+        :anchor="anchor"
+        :members="members"
+        @before-start="beforeOpen = true"
+      />
+      <MonthGrid
+        v-else
+        :site="site"
+        :anchor="anchor"
+        :members="members"
+        @before-start="beforeOpen = true"
+      />
     </template>
 
-    <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-14 font-medium text-muted">
-      <span>✓ {{ t('site.legendFull') }}</span>
-      <span>½ {{ t('site.legendHalf') }}</span>
-      <span>✕ {{ t('site.legendAbsent') }}</span>
+    <div class="mt-3 flex items-center gap-3">
+      <div class="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1 text-14 font-medium text-muted">
+        <span>✓ {{ t('site.legendFull') }}</span>
+        <span>½ {{ t('site.legendHalf') }}</span>
+        <span>✕ {{ t('site.legendAbsent') }}</span>
+      </div>
+      <button
+        type="button"
+        class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-14 font-semibold text-muted active:bg-chip"
+        @click="historyOpen = true"
+      >
+        <History :size="16" :stroke-width="2.25" />{{ t('attHistory.button') }}
+      </button>
     </div>
 
     <BigButton variant="dashed" size="md" class="mt-4" @click="helperOpen = true">
       <Plus :size="22" :stroke-width="2.5" />{{ t('site.addHelper') }}
     </BigButton>
 
-    <HelperSheet v-model:open="helperOpen" :site="site" />
+    <AddPeopleSheet v-model:open="helperOpen" :site="site" />
+    <AttHistorySheet v-model:open="historyOpen" :site="site" />
+
+    <BottomSheet v-model:open="beforeOpen" :title="t('site.beforeStartTitle')">
+      <div class="flex flex-col gap-4 pb-2">
+        <p class="flex items-start gap-3 text-17">
+          <CalendarClock :size="24" :stroke-width="2" class="mt-0.5 shrink-0 text-muted" />
+          <span>{{ t('site.beforeStartText', { date: f.dmy(site.startDate) }) }}</span>
+        </p>
+        <BigButton @click="editStart">{{ t('site.changeStart') }}</BigButton>
+      </div>
+    </BottomSheet>
   </div>
 </template>

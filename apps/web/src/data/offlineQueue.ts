@@ -4,21 +4,33 @@
  *   Bu holda `enqueue` muvaffaqiyatli tugaydi (UI optimistic holatda qoladi).
  * - Doimiy xato (RLS, constraint) → amal tashlanadi, `enqueue` xato beradi (UI orqaga qaytaradi).
  * - Bir xil kalitli kutilayotgan amal yangisi bilan almashtiriladi (masalan katakni 3 marta bosish = 1 so‘rov).
+ * - Odam/obyekt o‘chirilsa, unga tegishli kutilayotgan amallar tashlanadi (`discard`).
  */
-import type { Attendance, ObjectWorker, Payment, Site, Team, Worker } from '@usta/core';
+import type {
+  Attendance,
+  AttendanceChange,
+  ObjectWorker,
+  Payment,
+  Site,
+  Team,
+  Worker,
+} from '@usta/core';
 import type { TeamData } from './repo';
 
 export type Op =
   | { kind: 'team'; team: Team }
   | { kind: 'worker'; worker: Worker }
+  | { kind: 'workerDel'; id: string }
   | { kind: 'site'; site: Site }
+  | { kind: 'siteDel'; id: string }
   | { kind: 'ow'; ow: ObjectWorker }
   | { kind: 'owDel'; objectId: string; workerId: string }
   | { kind: 'att'; att: Attendance }
   | { kind: 'attDel'; objectId: string; workerId: string; date: string }
   | { kind: 'pay'; payment: Payment; teamId: string }
   | { kind: 'payDel'; id: string }
-  | { kind: 'revoke'; workerId: string };
+  | { kind: 'revoke'; workerId: string }
+  | { kind: 'attChange'; change: AttendanceChange; teamId: string };
 
 export function opKey(op: Op): string {
   switch (op.kind) {
@@ -26,8 +38,12 @@ export function opKey(op: Op): string {
       return `team:${op.team.id}`;
     case 'worker':
       return `worker:${op.worker.id}`;
+    case 'workerDel':
+      return `worker:${op.id}`;
     case 'site':
       return `site:${op.site.id}`;
+    case 'siteDel':
+      return `site:${op.id}`;
     case 'ow':
       return `ow:${op.ow.objectId}|${op.ow.workerId}`;
     case 'owDel':
@@ -42,6 +58,38 @@ export function opKey(op: Op): string {
       return `pay:${op.id}`;
     case 'revoke':
       return `revoke:${op.workerId}`;
+    case 'attChange':
+      return `attChange:${op.change.id}`;
+  }
+}
+
+/** Amal qaysi odam / obyektga tegishli (o‘chirilganda kutilayotgan amallarni tashlash uchun) */
+export function opRefs(op: Op): { workerId?: string; siteId?: string } {
+  switch (op.kind) {
+    case 'worker':
+      return { workerId: op.worker.id };
+    case 'workerDel':
+      return { workerId: op.id };
+    case 'site':
+      return { siteId: op.site.id };
+    case 'siteDel':
+      return { siteId: op.id };
+    case 'ow':
+      return { workerId: op.ow.workerId, siteId: op.ow.objectId };
+    case 'owDel':
+    case 'attDel':
+      return { workerId: op.workerId, siteId: op.objectId };
+    case 'att':
+      return { workerId: op.att.workerId, siteId: op.att.objectId };
+    case 'pay':
+      return { workerId: op.payment.workerId, siteId: op.payment.objectId };
+    case 'revoke':
+      return { workerId: op.workerId };
+    case 'attChange':
+      return { workerId: op.change.workerId, siteId: op.change.objectId };
+    case 'team':
+    case 'payDel':
+      return {};
   }
 }
 
@@ -78,8 +126,12 @@ export function applyOp(d: TeamData, op: Op): void {
       return;
     case 'worker':
       return upsert(d.workers, op.worker, (x) => x.id === op.worker.id);
+    case 'workerDel':
+      return removeWorker(d, op.id);
     case 'site':
       return upsert(d.sites, op.site, (x) => x.id === op.site.id);
+    case 'siteDel':
+      return removeSite(d, op.id);
     case 'ow':
       return upsert(
         d.objectWorkers,
@@ -103,7 +155,27 @@ export function applyOp(d: TeamData, op: Op): void {
     case 'revoke':
       for (const l of d.links) if (l.workerId === op.workerId) l.revoked = true;
       return;
+    case 'attChange':
+      return; // tarix alohida o‘qiladi
   }
+}
+
+/** Odam va unga tegishli hamma narsa (bazadagi `on delete cascade` bilan bir xil) */
+export function removeWorker(d: TeamData, id: string): void {
+  d.workers = d.workers.filter((x) => x.id !== id);
+  d.objectWorkers = d.objectWorkers.filter((x) => x.workerId !== id);
+  d.attendance = d.attendance.filter((x) => x.workerId !== id);
+  d.payments = d.payments.filter((x) => x.workerId !== id);
+  d.links = d.links.filter((x) => x.workerId !== id);
+}
+
+/** Obyekt va unga tegishli hamma narsa */
+export function removeSite(d: TeamData, id: string): void {
+  d.sites = d.sites.filter((x) => x.id !== id);
+  d.objectWorkers = d.objectWorkers.filter((x) => x.objectId !== id);
+  d.attendance = d.attendance.filter((x) => x.objectId !== id);
+  d.payments = d.payments.filter((x) => x.objectId !== id);
+  if (d.deferredSiteIds) d.deferredSiteIds = d.deferredSiteIds.filter((x) => x !== id);
 }
 
 interface Item {
@@ -124,6 +196,8 @@ export interface OfflineQueue {
   enqueue(op: Op): Promise<void>;
   flush(): Promise<void>;
   pending(): Op[];
+  /** Hali yuborilmagan (va hozir yuborilayotgan emas) mos amallarni olib tashlash */
+  discard(match: (op: Op) => boolean): void;
 }
 
 export function createQueue(deps: QueueDeps): OfflineQueue {
@@ -215,5 +289,15 @@ export function createQueue(deps: QueueDeps): OfflineQueue {
     },
     flush,
     pending: () => items.map((i) => i.op),
+    discard(match) {
+      const keep: Item[] = [];
+      for (const it of items) {
+        if (it.id !== inFlight && match(it.op)) settle(it.id);
+        else keep.push(it);
+      }
+      if (keep.length === items.length) return;
+      items = keep;
+      save();
+    },
   };
 }

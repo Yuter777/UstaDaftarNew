@@ -7,6 +7,9 @@ const repo = vi.hoisted(() => ({
   loadTeamData: vi.fn(),
   loadAttendance: vi.fn(),
   savePayment: vi.fn(),
+  saveAttendance: vi.fn(),
+  saveAttendanceChange: vi.fn(),
+  deleteWorker: vi.fn(),
 }));
 vi.mock('@/data', () => ({ getRepo: () => repo }));
 
@@ -133,5 +136,46 @@ describe('data store: to‘lovni o‘zgartirish', () => {
 
     expect(ok).toBe(false);
     expect(d.payments[0]).toEqual(clientPay);
+  });
+});
+
+describe('data store: davomat tarixi va odamni o‘chirish', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.resetAllMocks();
+    repo.loadTeamData.mockResolvedValue(teamData());
+    repo.saveAttendance.mockResolvedValue(undefined);
+    repo.saveAttendanceChange.mockResolvedValue(undefined);
+    repo.deleteWorker.mockResolvedValue(undefined);
+  });
+
+  it('o‘tgan kun o‘zgarsa tarixga yoziladi, bugungi belgi yozilmaydi', async () => {
+    const d = useDataStore();
+    await d.load();
+    d.today = '2026-12-26';
+
+    await d.setAttendance('a', 'w', '2026-12-26', 'full');
+    expect(d.changesOf('a')).toHaveLength(0);
+
+    await d.setAttendance('a', 'w', '2026-11-29', 'half');
+    const [c] = d.changesOf('a');
+    expect(c).toMatchObject({ workerId: 'w', date: '2026-11-29', from: 'full', to: 'half' });
+    expect(repo.saveAttendanceChange).toHaveBeenCalledTimes(1);
+
+    // o‘sha belgining o‘zi qayta tanlansa — yozilmaydi
+    await d.setAttendance('a', 'w', '2026-11-29', 'half');
+    expect(d.changesOf('a')).toHaveLength(1);
+  });
+
+  it('odam o‘chirilsa — davomati ham ketadi; saqlanmasa hammasi qaytadi', async () => {
+    const d = useDataStore();
+    await d.load();
+    repo.deleteWorker.mockRejectedValueOnce(new Error('offline'));
+    expect(await d.deleteWorker('w')).toBe(false);
+    expect(d.attendance).toHaveLength(1);
+
+    expect(await d.deleteWorker('w')).toBe(true);
+    expect(d.attendance).toHaveLength(0);
+    expect(repo.deleteWorker).toHaveBeenCalledWith('w');
   });
 });

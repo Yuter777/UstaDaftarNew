@@ -2,6 +2,7 @@
 import {
   formatName,
   type Attendance,
+  type AttendanceChange,
   type ObjectWorker,
   type Payment,
   type ShareLink,
@@ -10,6 +11,7 @@ import {
   type Worker,
 } from '@usta/core';
 import type {
+  AttendanceChangeRow,
   AttendanceRow,
   PaymentRow,
   ShareLinkRow,
@@ -96,6 +98,16 @@ export const paymentFromRow = (r: PaymentRow): Payment => ({
   paidAt: r.paid_at,
 });
 
+export const attendanceChangeFromRow = (r: AttendanceChangeRow): AttendanceChange => ({
+  id: r.id,
+  objectId: r.site_id,
+  workerId: r.worker_id,
+  date: r.date,
+  from: r.old_status,
+  to: r.new_status,
+  changedAt: r.changed_at,
+});
+
 export const linkFromRow = (r: ShareLinkRow): ShareLink => ({
   token: r.token,
   workerId: r.worker_id,
@@ -149,6 +161,17 @@ export const attendanceToRow = (a: Attendance) => ({
   worker_id: a.workerId,
   date: a.date,
   status: a.status,
+});
+
+export const attendanceChangeToRow = (c: AttendanceChange, teamId: string) => ({
+  id: c.id,
+  team_id: teamId,
+  site_id: c.objectId,
+  worker_id: c.workerId,
+  date: c.date,
+  old_status: c.from,
+  new_status: c.to,
+  changed_at: c.changedAt,
 });
 
 export const paymentToRow = (p: Payment, teamId: string) => ({

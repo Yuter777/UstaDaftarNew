@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    variant?: 'primary' | 'dark' | 'dashed' | 'secondary';
+    variant?: 'primary' | 'dark' | 'dashed' | 'secondary' | 'danger' | 'danger-soft';
     size?: 'lg' | 'md' | 'sm';
     block?: boolean;
     disabled?: boolean;
@@ -28,6 +28,8 @@ withDefaults(
         'bg-ink text-on-ink': variant === 'dark',
         'border-2 border-dashed border-accent bg-transparent text-accent': variant === 'dashed',
         'border border-line-strong bg-surface text-ink': variant === 'secondary',
+        'bg-danger text-white': variant === 'danger',
+        'border border-line-strong bg-transparent text-accent-text': variant === 'danger-soft',
       },
     ]"
   >

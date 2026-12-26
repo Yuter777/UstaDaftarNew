@@ -113,6 +113,20 @@ export type PaymentRow = {
   created_at: string;
 };
 
+/** Davomat tarixi (o‘tgan kun o‘zgarishlari) */
+export type AttendanceChangeRow = {
+  id: string;
+  team_id: string;
+  site_id: string;
+  worker_id: string;
+  date: string;
+  old_status: 'full' | 'half' | 'absent' | null;
+  new_status: 'full' | 'half' | 'absent' | null;
+  changed_at: string;
+  changed_by: string | null;
+  created_at: string;
+};
+
 export type ShareLinkRow = {
   token: string;
   team_id: string;
@@ -147,6 +161,7 @@ export type Database = {
         Relationships: [];
       };
       share_links: Table<ShareLinkRow, 'team_id' | 'worker_id'>;
+      attendance_changes: Table<AttendanceChangeRow, 'team_id' | 'site_id' | 'worker_id' | 'date'>;
       fx_rates: Table<FxRateRow, 'date' | 'ccy' | 'rate'>;
     };
     Views: {

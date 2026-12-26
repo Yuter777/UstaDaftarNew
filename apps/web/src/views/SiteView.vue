@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { paths } from '@/router/paths';
 import { computed, onMounted, ref } from 'vue';
-import { Flag, Plus } from 'lucide-vue-next';
+import { Flag, Pencil, Plus } from 'lucide-vue-next';
 import { isArchived } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -19,6 +19,7 @@ import LoadError from '@/components/LoadError.vue';
 import ExcelIcon from '@/components/ExcelIcon.vue';
 import AttendanceTab from '@/components/site/AttendanceTab.vue';
 import MoneyTab from '@/components/site/MoneyTab.vue';
+import SiteEditSheet from '@/components/site/SiteEditSheet.vue';
 
 const props = defineProps<{ id: string }>();
 const { t } = useI18n();
@@ -49,6 +50,7 @@ async function reopen() {
 }
 
 const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
+const editOpen = ref(false);
 </script>
 
 <template>
@@ -58,7 +60,18 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
         :title="site.name"
         :subtitle="t('site.since', { date: f.dmy(site.startDate) })"
         back="/"
-      />
+      >
+        <template #right>
+          <button
+            type="button"
+            class="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:bg-chip"
+            :aria-label="t('siteEdit.title')"
+            @click="editOpen = true"
+          >
+            <Pencil :size="22" :stroke-width="2.25" />
+          </button>
+        </template>
+      </TopBar>
 
       <div
         v-if="site.status === 'finished'"
@@ -84,7 +97,7 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
         class="mb-4"
       />
 
-      <AttendanceTab v-if="tab === 'att'" :site="site" />
+      <AttendanceTab v-if="tab === 'att'" :site="site" @edit-site="editOpen = true" />
       <MoneyTab v-else ref="moneyTab" :site="site" />
 
       <div
@@ -110,6 +123,8 @@ const moneyTab = ref<InstanceType<typeof MoneyTab> | null>(null);
           </BigButton>
         </div>
       </div>
+
+      <SiteEditSheet v-model:open="editOpen" :site="site" />
     </template>
 
     <template v-else>

@@ -1,5 +1,6 @@
 import type {
   Attendance,
+  AttendanceChange,
   ObjectWorker,
   Payment,
   RoleTag,
@@ -88,13 +89,22 @@ export interface Repo {
   // --- yozish (upsert) ---
   saveTeam(team: Team): Promise<void>;
   saveWorker(worker: Worker): Promise<void>;
+  /** Odamni butunlay o‘chirish (uning davomati, to‘lovlari, obyektlardagi o‘rni ham) */
+  deleteWorker(id: string): Promise<void>;
   saveSite(site: Site): Promise<void>;
+  /** Obyektni butunlay o‘chirish (davomati, to‘lovlari ham) */
+  deleteSite(id: string): Promise<void>;
   saveObjectWorker(ow: ObjectWorker): Promise<void>;
   deleteObjectWorker(objectId: string, workerId: string): Promise<void>;
   saveAttendance(a: Attendance): Promise<void>;
   deleteAttendance(objectId: string, workerId: string, date: string): Promise<void>;
   savePayment(p: Payment): Promise<void>;
   deletePayment(id: string): Promise<void>;
+
+  // --- davomat tarixi ---
+  saveAttendanceChange(c: AttendanceChange): Promise<void>;
+  /** Obyektning davomat tarixi (yangisi birinchi), kutilayotgan oflayn yozuvlar bilan */
+  loadAttendanceChanges(siteId: string): Promise<AttendanceChange[]>;
 
   // --- ulashish ---
   createShareLink(workerId: string): Promise<ShareLink>;

@@ -1,5 +1,10 @@
+<script lang="ts">
+/** Ochiq oynalar soni: oyna ichidan yana oyna ochilsa, yangisi ustida turadi */
+let openCount = 0;
+</script>
+
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 
@@ -13,30 +18,43 @@ function close() {
   open.value = false;
 }
 
+/** Shu oyna nechanchi bo‘lib ochilgan (0 — eng pastki) */
+const depth = ref(0);
+let counted = false;
+
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' && props.closable) close();
+  // Faqat eng ustidagi oyna Esc bilan yopiladi
+  if (e.key === 'Escape' && props.closable && depth.value === openCount - 1) close();
 }
 
-watch(
-  open,
-  (v) => {
-    document.body.style.overflow = v ? 'hidden' : '';
-    if (v) window.addEventListener('keydown', onKey);
-    else window.removeEventListener('keydown', onKey);
-  },
-  { immediate: true },
-);
+function setOpen(v: boolean) {
+  if (v === counted) return;
+  counted = v;
+  if (v) {
+    depth.value = openCount++;
+    window.addEventListener('keydown', onKey);
+  } else {
+    openCount = Math.max(0, openCount - 1);
+    window.removeEventListener('keydown', onKey);
+  }
+  // Ichki oyna yopilganda tashqisi ochiq bo‘lsa — sahifa aylanmasin
+  document.body.style.overflow = openCount > 0 ? 'hidden' : '';
+}
 
-onBeforeUnmount(() => {
-  document.body.style.overflow = '';
-  window.removeEventListener('keydown', onKey);
-});
+watch(open, setOpen, { immediate: true });
+
+onBeforeUnmount(() => setOpen(false));
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="open" class="fixed inset-0 z-40 bg-black/45" @click="closable && close()" />
+      <div
+        v-if="open"
+        class="fixed inset-0 bg-black/45"
+        :style="{ zIndex: 40 + depth * 2 }"
+        @click="closable && close()"
+      />
     </Transition>
     <Transition name="sheet">
       <div
@@ -44,7 +62,8 @@ onBeforeUnmount(() => {
         role="dialog"
         aria-modal="true"
         :aria-label="title"
-        class="sheet-panel safe-bottom fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[26px] bg-surface px-5 pt-3 sm:top-1/2 sm:bottom-auto sm:max-h-[86dvh] sm:w-[calc(100%-48px)] sm:max-w-[540px] sm:-translate-y-1/2 sm:rounded-[26px] sm:px-6 sm:pt-6 sm:pb-6 sm:shadow-[0_24px_64px_rgba(28,26,23,0.25)]"
+        :style="{ zIndex: 41 + depth * 2 }"
+        class="sheet-panel safe-bottom fixed inset-x-0 bottom-0 mx-auto max-h-[calc(92dvh-var(--tg-top))] w-full max-w-[480px] overflow-y-auto rounded-t-[26px] bg-surface px-5 pt-3 sm:top-1/2 sm:bottom-auto sm:max-h-[86dvh] sm:w-[calc(100%-48px)] sm:max-w-[540px] sm:-translate-y-1/2 sm:rounded-[26px] sm:px-6 sm:pt-6 sm:pb-6 sm:shadow-[0_24px_64px_rgba(28,26,23,0.25)]"
       >
         <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-strong sm:hidden" />
         <div v-if="title || $slots.header" class="mb-4 flex items-center gap-3">

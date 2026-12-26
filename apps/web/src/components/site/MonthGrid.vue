@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Check, X } from 'lucide-vue-next';
+import { Check, History, X } from 'lucide-vue-next';
 import { monthGrid, type DayStatus, type ObjectWorker, type Site } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useFmt } from '@/composables/useFmt';
@@ -10,15 +10,17 @@ import BottomSheet from '@/components/ui/BottomSheet.vue';
 import Tag from '@/components/ui/Tag.vue';
 
 const props = defineProps<{ site: Site; anchor: string; members: ObjectWorker[] }>();
+const emit = defineEmits<{ beforeStart: [] }>();
 const { t } = useI18n();
 const f = useFmt();
 const data = useDataStore();
 
 const cells = computed(() => monthGrid(props.anchor));
 
-function disabled(date: string) {
-  return date > data.today || date < props.site.startDate;
-}
+const future = (date: string) => date > data.today;
+const beforeStart = (date: string) => date < props.site.startDate;
+/** Belgilab bo‘lmaydigan kun (kelajak yoki obyekt boshlanishidan oldin) */
+const disabled = (date: string) => future(date) || beforeStart(date);
 
 function stats(date: string) {
   let present = 0;
@@ -35,7 +37,12 @@ function stats(date: string) {
 const dayOpen = ref(false);
 const day = ref('');
 function openDay(date: string) {
-  if (disabled(date)) return;
+  if (future(date)) return;
+  if (beforeStart(date)) {
+    telegram.notify('warning');
+    emit('beforeStart');
+    return;
+  }
   day.value = date;
   dayOpen.value = true;
 }
@@ -75,7 +82,8 @@ const btns: { st: DayStatus; cls: string }[] = [
             d === data.today ? 'ring-2 ring-accent' : '',
             !disabled(d) && stats(d).present > 0 ? 'border border-ok/30' : '',
           ]"
-          :disabled="disabled(d)"
+          :disabled="future(d)"
+          :aria-disabled="beforeStart(d) || undefined"
           :aria-label="`${f.dm(d)}: ${t('site.presentCount', { n: stats(d).present })}`"
           @click="openDay(d)"
         >
@@ -94,6 +102,13 @@ const btns: { st: DayStatus; cls: string }[] = [
 
     <BottomSheet v-model:open="dayOpen" :title="day ? f.longDate(day) : ''">
       <div class="flex flex-col gap-2 pb-3">
+        <p
+          v-if="day < data.today"
+          class="flex items-start gap-2 rounded-[12px] bg-half-bg px-3 py-2.5 text-15 font-medium text-half-text"
+        >
+          <History :size="18" :stroke-width="2.25" class="mt-0.5 shrink-0" />
+          <span>{{ t('dayPick.pastHint') }}</span>
+        </p>
         <div
           v-for="m in members"
           :key="m.workerId"
