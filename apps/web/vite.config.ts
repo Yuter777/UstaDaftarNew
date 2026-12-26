@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
@@ -19,6 +20,15 @@ function offlineHtml(): Plugin {
             /<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*?(?:onload="[^"]*"\s*)?\/>/g,
             '',
           ),
+    },
+    // public/ dagi bot fayllari (APK’ning o‘zi, videolar) ilova ichiga tushmasin
+    closeBundle() {
+      for (const dir of ['app', 'video']) {
+        rmSync(fileURLToPath(new URL(`./dist-android/${dir}`, import.meta.url)), {
+          recursive: true,
+          force: true,
+        });
+      }
     },
   };
 }

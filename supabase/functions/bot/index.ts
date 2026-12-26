@@ -1,4 +1,4 @@
-// bot — Telegram webhook (grammY): /start (qo‘llanma videosi bilan), /qollanma, eslatma sozlamalari,
+// bot — Telegram webhook (grammY): /start (qo‘llanma videosi bilan), /qollanma, /app (Android ilova), eslatma sozlamalari,
 // /fikr va foydalanuvchi fikrlari (shaxsiy chatdagi matn / ovozli xabar adminga boradi, qarang: feedback.ts).
 // Webhook `X-Telegram-Bot-Api-Secret-Token` bilan himoyalangan (config.ts → webhookSecret).
 //
@@ -9,10 +9,10 @@
 // Saytga kirish: /start login_<token> → «Ha, kiraman» / «Yo‘q» (qarang: _shared/botLogin.ts).
 //
 // POST /bot/broadcast (`x-cron-secret`) — ommaviy xabar:
-//   {"audience":"admin"|"today"|"all","kind":"feedback"|"news"?,"dry":true?}.
+//   {"audience":"admin"|"today"|"all","kind":"feedback"|"news"|"app"?,"dry":true?}.
 //   today — bugun ilovaga kirganlar (Toshkent kuni). kind: feedback — fikr so‘rovi (standart),
-//   news — yangiliklar videosi + izoh + «Daftarni ochish». Takror yuborishdan himoya yo‘q — bir marta chaqiring.
-import { Bot, InlineKeyboard, webhookCallback, type Context } from 'grammy';
+//   news — yangiliklar videosi + izoh + «Daftarni ochish», app — Android ilova fayli + izoh. Takror yuborishdan himoya yo‘q — bir marta chaqiring.
+import { Bot, InlineKeyboard, InputFile, webhookCallback, type Context } from 'grammy';
 import { admin } from '../_shared/admin.ts';
 import { describeDevice, isExpired, tokenFromStart } from '../_shared/botLogin.ts';
 import {
@@ -97,6 +97,33 @@ async function sendGuide(ctx: Context, T: BotTexts, caption: string) {
     guideVideoId = null; // eskirgan file_id bo‘lsa, keyingi safar URL’dan
     return ctx.reply(caption, { reply_markup });
   }
+}
+
+/**
+ * Android ilova. Sayt bilan birga joylanadi: apps/web/public/app/UstaDaftar.apk.
+ * Yangi versiyada faylni almashtiring va `version` ni oshiring.
+ */
+const APP_APK = {
+  url: `${WEB_APP_URL}/app/UstaDaftar.apk`,
+  version: '1.0',
+};
+/** Telegram bergan file_id — fayl bir marta yuklanadi */
+let apkFileId: string | null = null;
+
+/** Telegram .apk ni URL’dan o‘zi olmaydi (faqat PDF/ZIP/GIF) — faylni biz yuklab beramiz */
+async function apkFile(): Promise<InputFile> {
+  const res = await fetch(APP_APK.url);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  // Fayl joylanmagan bo‘lsa sayt index.html qaytaradi — uni ilova deb yubormaymiz (APK = ZIP, «PK»)
+  if (!res.ok || bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('APK topilmadi');
+  return new InputFile(bytes, `UstaDaftar-${APP_APK.version}.apk`);
+}
+
+async function sendApp(bot: Bot, chatId: number, T: BotTexts): Promise<void> {
+  const msg = await bot.api.sendDocument(chatId, apkFileId ?? (await apkFile()), {
+    caption: T.app,
+  });
+  apkFileId = msg.document?.file_id ?? apkFileId;
 }
 
 const notifyKeyboard = (T: BotTexts, p: Prof) =>
@@ -299,6 +326,19 @@ function createBot(token: string): Bot {
     return sendGuide(ctx, T, T.guideCaption);
   });
 
+  bot.command('app', async (ctx) => {
+    const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
+    try {
+      await sendApp(bot, ctx.chat.id, T);
+    } catch (e) {
+      console.error('app apk', String(e));
+      apkFileId = null;
+      await ctx.reply(T.app, {
+        reply_markup: new InlineKeyboard().url(T.appDownload, APP_APK.url),
+      });
+    }
+  });
+
   bot.command('fikr', async (ctx) => {
     const T = textsFor(ctx.from ? await profileOf(ctx.from.id) : null, ctx.from);
     return ctx.reply(T.feedbackAsk);
@@ -436,7 +476,7 @@ async function setup({ bot, secret }: Ready, force: boolean) {
 // ---------- ommaviy xabar (fikr so‘rovi, yangiliklar) ----------
 
 type Audience = 'admin' | 'today' | 'all';
-type BroadcastKind = 'feedback' | 'news';
+type BroadcastKind = 'feedback' | 'news' | 'app';
 
 /**
  * Yangiliklar videosi (dekabr 2026). Sayt bilan birga joylanadi: apps/web/public/video/yangiliklar.mp4.
@@ -530,15 +570,25 @@ function newsSender(bot: Bot) {
 
 /** 20 tadan, soniyasiga bir guruh (Telegram cheklovi ~30 xabar/s) */
 async function broadcast(bot: Bot, audience: Audience, kind: BroadcastKind, dry: boolean) {
-  const list = await recipients(audience);
-  if (dry) return { ok: true, dry: true, audience, kind, recipients: list.length };
+  let list = await recipients(audience);
+  const total = list.length;
+  if (dry) return { ok: true, dry: true, audience, kind, recipients: total };
   const send =
     kind === 'news'
       ? newsSender(bot)
-      : async (r: Recipient) => {
-          await bot.api.sendMessage(r.id, TEXTS[toLang(r.lang)].feedbackAsk);
-        };
+      : kind === 'app'
+        ? (r: Recipient) => sendApp(bot, r.id, TEXTS[toLang(r.lang)])
+        : async (r: Recipient) => {
+            await bot.api.sendMessage(r.id, TEXTS[toLang(r.lang)].feedbackAsk);
+          };
   let sent = 0;
+  if (kind === 'app') {
+    // Avval adminga: file_id olinadi. Fayl ketmasa — xato, hech kimga yuborilmaydi.
+    const me = list.find((r) => r.id === ADMIN_ID);
+    await send(me ?? { id: ADMIN_ID, lang: null });
+    if (me) sent++;
+    list = list.filter((r) => r.id !== ADMIN_ID);
+  }
   let failed = 0;
   const blockedIds: number[] = [];
   // Video: birinchisi alohida — Telegram file_id bersin, qolganlar qayta yuklamasin
@@ -573,7 +623,7 @@ async function broadcast(bot: Bot, audience: Audience, kind: BroadcastKind, dry:
     ok: true,
     audience,
     kind,
-    recipients: list.length,
+    recipients: total,
     sent,
     blocked: blockedIds.length,
     failed,
@@ -581,7 +631,7 @@ async function broadcast(bot: Bot, audience: Audience, kind: BroadcastKind, dry:
 }
 
 const AUDIENCES: readonly Audience[] = ['admin', 'today', 'all'];
-const KINDS: readonly BroadcastKind[] = ['feedback', 'news'];
+const KINDS: readonly BroadcastKind[] = ['feedback', 'news', 'app'];
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('ok');

@@ -98,6 +98,9 @@ Imzo: `apps/web/android/keystore.properties` (`storeFile`, `storePassword`, `key
 Kalit yo‘qolsa, o‘rnatilgan ilovani yangilab bo‘lmaydi — nusxasini saqlang. Har yangi versiyada
 `app/build.gradle` dagi `versionCode` oshiriladi.
 
+Tarqatish: APK `apps/web/public/app/UstaDaftar.apk` ga qo‘yiladi, bot uni `/app` buyrug‘ida yuboradi
+(`supabase/functions/bot/index.ts` → `APP_APK.version`).
+
 ## Lokal backend (ixtiyoriy, Docker kerak)
 
 ```sh

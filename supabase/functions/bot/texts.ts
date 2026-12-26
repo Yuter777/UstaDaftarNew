@@ -29,6 +29,10 @@ export interface BotTexts {
   feedbackThanks: string;
   /** Yangiliklar videosining izohi (ommaviy xabar) */
   news: string;
+  /** Android ilova fayli bilan: /app va ommaviy xabar */
+  app: string;
+  /** Fayl ketmasa — yuklab olish tugmasi */
+  appDownload: string;
 }
 
 const mark = (on: boolean) => (on ? '✅' : '⬜️');
@@ -93,6 +97,18 @@ export const TEXTS: Record<Lang, BotTexts> = {
       '',
       'Daftarni ochib ko‘ring 👇',
     ),
+    app: lines(
+      'Usta Daftar’ning Android ilovasi tayyor! 📱',
+      '',
+      'Google Play’da hozircha yo‘q — u yerga joylash pullik. Shuning uchun ilovani shu yerdan, Telegram’dan yuklab oling. Ilova bepul.',
+      '',
+      '1️⃣ Faylni yuklab, ustiga bosing',
+      '2️⃣ Telefon so‘rasa, o‘rnatishga ruxsat bering',
+      '3️⃣ «Telegram orqali kirish»ni bosing — daftaringiz o‘sha-o‘sha',
+      '',
+      'Android 8 va undan yangi telefonlar uchun. Keyin kerak bo‘lsa: /app',
+    ),
+    appDownload: 'Yuklab olish',
   },
   'uz-Cyrl': {
     start: 'Салом! Бу — Usta Daftar: давомат ва ҳисоб дафтари.\nПастдаги тугмани босинг.',
@@ -151,6 +167,18 @@ export const TEXTS: Record<Lang, BotTexts> = {
       '',
       'Дафтарни очиб кўринг 👇',
     ),
+    app: lines(
+      'Usta Daftar’нинг Android иловаси тайёр! 📱',
+      '',
+      'Google Play’да ҳозирча йўқ — у ерга жойлаш пуллик. Шунинг учун иловани шу ердан, Telegram’дан юклаб олинг. Илова бепул.',
+      '',
+      '1️⃣ Файлни юклаб, устига босинг',
+      '2️⃣ Телефон сўраса, ўрнатишга рухсат беринг',
+      '3️⃣ «Telegram орқали кириш»ни босинг — дафтарингиз ўша-ўша',
+      '',
+      'Android 8 ва ундан янги телефонлар учун. Кейин керак бўлса: /app',
+    ),
+    appDownload: 'Юклаб олиш',
   },
   ru: {
     start: 'Здравствуйте! Это Usta Daftar — табель и расчёты для мастеров.\nНажмите кнопку ниже.',
@@ -209,6 +237,18 @@ export const TEXTS: Record<Lang, BotTexts> = {
       '',
       'Откройте дафтар 👇',
     ),
+    app: lines(
+      'Готово приложение Usta Daftar для Android! 📱',
+      '',
+      'В Google Play его пока нет — размещение там платное. Поэтому скачайте приложение прямо здесь, в Telegram. Оно бесплатное.',
+      '',
+      '1️⃣ Скачайте файл и нажмите на него',
+      '2️⃣ Если телефон спросит — разрешите установку',
+      '3️⃣ Нажмите «Войти через Telegram» — откроется ваш же дафтар',
+      '',
+      'Для Android 8 и новее. Понадобится позже: /app',
+    ),
+    appDownload: 'Скачать',
   },
 };
 
@@ -228,6 +268,7 @@ export const SETUP: {
     commands: [
       { command: 'start', description: 'Daftarni ochish' },
       { command: 'qollanma', description: 'Qanday ishlatish — video' },
+      { command: 'app', description: 'Android ilovani yuklab olish' },
       { command: 'eslatmalar', description: 'Eslatmalarni yoqish / o‘chirish' },
       { command: 'fikr', description: 'Fikr yoki taklif yozish' },
     ],
@@ -243,6 +284,7 @@ export const SETUP: {
     commands: [
       { command: 'start', description: 'Открыть дафтар' },
       { command: 'qollanma', description: 'Как пользоваться — видео' },
+      { command: 'app', description: 'Скачать приложение для Android' },
       { command: 'eslatmalar', description: 'Напоминания' },
       { command: 'fikr', description: 'Отзыв или предложение' },
     ],
