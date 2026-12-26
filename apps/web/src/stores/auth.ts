@@ -45,6 +45,9 @@ export const useAuthStore = defineStore('auth', () => {
     syncLang(session.value);
   }
 
+  /** Serverga hali yetib bormagan o‘zgarishlar soni (avval yuborib ko‘riladi) */
+  const unsent = async (): Promise<number> => (await repo.flushPending?.()) ?? 0;
+
   async function signOut(): Promise<void> {
     await repo.signOut();
     session.value = null;
@@ -55,5 +58,5 @@ export const useAuthStore = defineStore('auth', () => {
     syncLang(session.value);
   }
 
-  return { session, ready, init, signIn, signOut, linkGoogle };
+  return { session, ready, init, signIn, signOut, unsent, linkGoogle };
 });

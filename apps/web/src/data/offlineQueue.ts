@@ -190,6 +190,10 @@ export interface QueueDeps {
   isTransient: (e: unknown) => boolean;
   /** Oldin "keyin yuboriladi" deb qabul qilingan amal doimiy xato bilan tashlandi */
   onDropped?: (op: Op, e: unknown) => void;
+  /** Kutilayotgan amallar soni o‘zgardi */
+  onChange?: (pending: number) => void;
+  /** Sekin tarmoqda shuncha ms dan keyin amal «qabul qilindi» deyiladi (fonda yuboriladi) */
+  maxWaitMs?: number;
 }
 
 export interface OfflineQueue {
@@ -208,12 +212,14 @@ export function createQueue(deps: QueueDeps): OfflineQueue {
   } catch {
     items = [];
   }
+  if (items.length) deps.onChange?.(items.length);
   let seq = items.reduce((m, i) => Math.max(m, i.id), 0);
   let inFlight: number | null = null;
   let running: Promise<void> | null = null;
   const waiters = new Map<number, { resolve: () => void; reject: (e: unknown) => void }>();
 
   function save(): void {
+    deps.onChange?.(items.length);
     try {
       deps.storage.setItem(deps.key, JSON.stringify(items));
     } catch {
@@ -284,6 +290,7 @@ export function createQueue(deps: QueueDeps): OfflineQueue {
       }
       save();
       const p = new Promise<void>((resolve, reject) => waiters.set(id, { resolve, reject }));
+      if (deps.maxWaitMs) setTimeout(() => settle(id), deps.maxWaitMs);
       void flush();
       return p;
     },

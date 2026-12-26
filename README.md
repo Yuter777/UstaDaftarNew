@@ -76,6 +76,28 @@ Qat’iy `text-[18px]` ishlatmang.
   saqlanadi — ilova internetsiz ham ochiladi.
 - Ekranlar: telefon (<640px), planshet (≥640px), desktop (≥1024px).
 
+## Android ilova
+
+`apps/web` ning o‘zi, [Capacitor](https://capacitorjs.com) bilan native qobiqda (`apps/web/android`).
+Hamma fayllar (shrift ham) ilova ichida — internetsiz ochiladi. Kirish faqat Telegram orqali.
+
+- `import.meta.env.MODE === 'android'` → `isNative` (`src/lib/native.ts`); saytda plaginlar yuklanmaydi.
+- Yozuvlar oflayn navbatda, ma’lumot nusxasi telefonda (`src/data/localCache.ts`): arxiv va davomat tarixi ham.
+- Internet qaytganda navbat yuboriladi va hammasi qayta yuklanadi; qolgan yozuvlar soni tepada ko‘rinadi.
+- Internet shart: birinchi kirish, shogirdga **yangi** link yaratish, yangi dollar kursi.
+
+Kerak: JDK 21 va Android SDK (platform 37). Sozlama: `apps/web/.env.android.local`
+(`VITE_DATA_SOURCE`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`).
+
+```sh
+pnpm --filter @usta/web build:android          # web qism + cap sync
+cd apps/web/android && ./gradlew assembleRelease   # APK: app/build/outputs/apk/release/
+```
+
+Imzo: `apps/web/android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`; git’da yo‘q).
+Kalit yo‘qolsa, o‘rnatilgan ilovani yangilab bo‘lmaydi — nusxasini saqlang. Har yangi versiyada
+`app/build.gradle` dagi `versionCode` oshiriladi.
+
 ## Lokal backend (ixtiyoriy, Docker kerak)
 
 ```sh

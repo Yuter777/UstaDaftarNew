@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { i18n, isLocale, type Locale } from '@/i18n';
+import { setSystemBars } from '@/lib/native';
 import { telegram } from '@/lib/telegram';
 
 const KEY = 'usta-daftar:locale';
@@ -39,6 +40,7 @@ function applyTheme(t: 'dark' | 'light') {
   const bg = getComputedStyle(root).getPropertyValue('--bg').trim() || FALLBACK_BG[t];
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
   telegram.setColors(bg);
+  void setSystemBars(t);
 }
 
 function stored(): Locale | null {

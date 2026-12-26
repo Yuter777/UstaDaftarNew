@@ -1,4 +1,5 @@
 import { paths } from '@/router/paths';
+import { isNative, nativeShareLink, publicOrigin } from './native';
 import { telegram } from './telegram';
 
 export type ShareResult = 'telegram' | 'native' | 'copied' | 'failed';
@@ -10,6 +11,15 @@ export type ShareResult = 'telegram' | 'native' | 'copied' | 'failed';
 export async function shareLink(url: string, text: string): Promise<ShareResult> {
   const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
   if (telegram.openTelegramLink(tgUrl)) return 'telegram';
+
+  if (isNative) {
+    try {
+      await nativeShareLink(url, text);
+      return 'native';
+    } catch {
+      return 'failed';
+    }
+  }
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
@@ -29,5 +39,5 @@ export async function shareLink(url: string, text: string): Promise<ShareResult>
 }
 
 export function sharedUrl(token: string): string {
-  return `${window.location.origin}${paths.share(token)}`;
+  return `${publicOrigin}${paths.share(token)}`;
 }

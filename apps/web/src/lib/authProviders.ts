@@ -4,11 +4,13 @@
  * Supabase → Authentication → Providers → Google yoqilsa, tugmalar o‘zi paydo bo‘ladi.
  */
 import { ref } from 'vue';
+import { isNative } from './native';
 
 const CACHE_KEY = 'usta-daftar:google-enabled';
 const isSupabase = import.meta.env.VITE_DATA_SOURCE === 'supabase';
 
 function cached(): boolean {
+  if (isNative) return false; // Google WebView ichida kirishga ruxsat bermaydi — faqat Telegram
   if (!isSupabase) return true; // mock rejimida hamma tugma
   try {
     return localStorage.getItem(CACHE_KEY) === '1';
@@ -23,7 +25,7 @@ export const googleEnabled = ref(cached());
 let loading: Promise<void> | null = null;
 
 export function loadAuthProviders(): Promise<void> {
-  if (!isSupabase) return Promise.resolve();
+  if (!isSupabase || isNative) return Promise.resolve();
   loading ??= fetch(`${import.meta.env.VITE_SUPABASE_URL}/auth/v1/settings`, {
     headers: { apikey: import.meta.env.VITE_SUPABASE_ANON_KEY ?? '' },
   })

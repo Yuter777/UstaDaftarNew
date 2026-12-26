@@ -14,6 +14,7 @@ import {
   type Worker,
 } from '@usta/core';
 import type { Workbook, Worksheet } from 'exceljs';
+import { isNative, nativeShareFile } from './native';
 
 type T = (key: string, params?: Record<string, unknown>) => string;
 
@@ -68,6 +69,7 @@ function safeName(s: string): string {
 
 async function download(wb: Workbook, filename: string): Promise<void> {
   const buf = await wb.xlsx.writeBuffer();
+  if (isNative) return nativeShareFile(filename, buf as ArrayBuffer);
   const blob = new Blob([buf], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });

@@ -6,6 +6,8 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import type { AuthProvider } from '@/data';
 import { AuthCancelledError, BotLoginError } from '@/data/authErrors';
+import { pendingBotLogin } from '@/data/supabaseAuth';
+import { isNative, openTelegramApp } from '@/lib/native';
 import { googleEnabled, loadAuthProviders } from '@/lib/authProviders';
 import { useAuthStore } from '@/stores/auth';
 import { useUiStore } from '@/stores/ui';
@@ -31,13 +33,25 @@ onMounted(async () => {
   loadAuthProviders();
   await auth.init();
   if (auth.session) router.replace(next());
+  // Telegram’da tasdiqlayotganda Android ilovani yopgan bo‘lsa — kutish davom etadi
+  else if (isNative && pendingBotLogin()) void signIn('telegram');
 });
 
 onBeforeUnmount(() => waiting?.abort());
 
 function openTelegram(url: string) {
+  if (isNative) {
+    openTelegramApp(url).catch(() => ui.toast(t('errors.authFailed'), 'error'));
+    return;
+  }
   // Bosishdan keyin darhol ochishga urinamiz; brauzer bloklasa — panelda tugma bor
   window.open(url, '_blank', 'noopener');
+}
+
+function onBotLinkClick(e: MouseEvent) {
+  if (!isNative || !botUrl.value) return;
+  e.preventDefault();
+  openTelegram(botUrl.value);
 }
 
 async function signIn(p: AuthProvider) {
@@ -47,9 +61,9 @@ async function signIn(p: AuthProvider) {
   try {
     await auth.signIn(p, {
       signal: waiting.signal,
-      onBotLink: (url) => {
+      onBotLink: (url, resumed) => {
         botUrl.value = url;
-        openTelegram(url);
+        if (!resumed) openTelegram(url);
       },
     });
     router.replace(next());
@@ -109,6 +123,7 @@ function cancelWaiting() {
         target="_blank"
         rel="noopener"
         class="inline-flex h-[58px] w-full items-center justify-center gap-2.5 rounded-[16px] bg-accent px-6 text-19 font-bold text-white select-none active:scale-[0.98]"
+        @click="onBotLinkClick"
       >
         <Send :size="22" :stroke-width="2.25" />{{ t('login.tgOpen') }}
       </a>

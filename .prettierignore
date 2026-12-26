@@ -6,3 +6,5 @@ docs
 supabase/config.jsonc
 supabase/.temp
 .claude
+apps/web/android/
+dist-android/

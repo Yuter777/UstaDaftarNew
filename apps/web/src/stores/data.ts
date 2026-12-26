@@ -23,8 +23,10 @@ import {
 } from '@usta/core';
 import { getRepo } from '@/data';
 import { replaceSiteAttendance } from '@/data/attendanceScope';
+import type { TeamData } from '@/data';
 import { i18n } from '@/i18n';
 import { newId } from '@/lib/id';
+import { isNative } from '@/lib/native';
 import { useUiStore } from './ui';
 
 export interface MemberInput {
@@ -80,6 +82,9 @@ export function memberToObjectWorker(
   return { objectId, workerId: m.workerId, payType: m.payType, rate: m.value, isHelper };
 }
 
+/** Ilovaga qaytilganda shundan eski ma’lumot serverdan yangilanadi */
+const REFRESH_AFTER_MS = 5 * 60_000;
+
 const attKey = (siteId: string, workerId: string, date: string) => `${siteId}|${workerId}|${date}`;
 
 export const useDataStore = defineStore('data', () => {
@@ -103,7 +108,10 @@ export const useDataStore = defineStore('data', () => {
   // Kun almashsa (ilova ochiq qolgan bo‘lsa) "bugun" yangilansin
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') today.value = toIsoDate(new Date());
+      if (document.visibilityState !== 'visible') return;
+      today.value = toIsoDate(new Date());
+      // Android ilova kunlab yopilmaydi — qaytilganda eskirgan ma’lumot yangilanadi
+      if (isNative && Date.now() - refreshedAt > REFRESH_AFTER_MS) void refresh();
     });
   }
 
@@ -113,26 +121,92 @@ export const useDataStore = defineStore('data', () => {
       useUiStore().toast(i18n.global.t('errors.syncFailed'), 'error');
       void load(true);
     });
+    // Internet qaytdi: kutilayotganlar yuboriladi (loadTeamData) va hammasi yangilanadi
+    window.addEventListener('online', () => void refresh());
+  }
+
+  /** Chiqish (logout) dan keyin kelgan eski javob qo‘llanmasin */
+  let generation = 0;
+  let refreshing = false;
+  let refreshedAt = 0;
+
+  function apply(d: Omit<TeamData, 'team'> & { team: Team | null }) {
+    team.value = d.team;
+    workers.value = d.workers;
+    sites.value = d.sites;
+    objectWorkers.value = d.objectWorkers;
+    attendance.value = d.attendance;
+    deferred.value = new Set(d.deferredSiteIds ?? []);
+    payments.value = d.payments;
+    links.value = d.links;
   }
 
   async function load(force = false): Promise<void> {
     if (status.value === 'loading') return;
     if (status.value === 'ready' && !force) return;
+    // Android: telefondagi nusxa darhol ochiladi, yangisi fonda keladi
+    const cached = force ? null : repo.cachedTeamData?.();
+    if (cached) {
+      apply(cached);
+      status.value = 'ready';
+      void refresh();
+      return;
+    }
     status.value = 'loading';
+    const gen = generation;
     try {
       const d = await repo.loadTeamData();
-      team.value = d.team;
-      workers.value = d.workers;
-      sites.value = d.sites;
-      objectWorkers.value = d.objectWorkers;
-      attendance.value = d.attendance;
-      deferred.value = new Set(d.deferredSiteIds ?? []);
-      payments.value = d.payments;
-      links.value = d.links;
+      if (gen !== generation) return;
+      apply(d);
+      refreshedAt = Date.now();
       status.value = 'ready';
     } catch {
-      status.value = 'error';
+      if (gen === generation) status.value = 'error';
     }
+  }
+
+  /** Ekranni «yuklanmoqda» holatiga o‘tkazmasdan serverdan yangilash */
+  async function refresh(): Promise<void> {
+    if (status.value === 'error') return load(true);
+    if (status.value !== 'ready' || refreshing) return;
+    refreshing = true;
+    const gen = generation;
+    try {
+      const d = await repo.loadTeamData();
+      if (gen !== generation) return;
+      // Ochib qo‘yilgan arxiv obyekti davomati ekrandan yo‘qolmasin
+      const known = new Set(sites.value.map((s) => s.id));
+      const keep = new Set(
+        (d.deferredSiteIds ?? []).filter((id) => known.has(id) && !deferred.value.has(id)),
+      );
+      const kept = attendance.value.filter((a) => keep.has(a.objectId));
+      apply({
+        ...d,
+        attendance: replaceSiteAttendance(d.attendance, keep, kept),
+        deferredSiteIds: (d.deferredSiteIds ?? []).filter((id) => !keep.has(id)),
+      });
+      refreshedAt = Date.now();
+    } catch {
+      // ekrandagi ma’lumot qoladi
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  /** Akkauntdan chiqilganda: keyingi foydalanuvchi eskisining ma’lumotini ko‘rmasin */
+  function reset(): void {
+    generation++;
+    apply({
+      team: null,
+      workers: [],
+      sites: [],
+      objectWorkers: [],
+      attendance: [],
+      payments: [],
+      links: [],
+    });
+    changes.value = [];
+    status.value = 'idle';
   }
 
   /** Shu obyektning davomati xotirada bormi (arxivdagilar kerak bo‘lganda yuklanadi) */
@@ -628,6 +702,8 @@ export const useDataStore = defineStore('data', () => {
     changesOf,
     // actions
     load,
+    refresh,
+    reset,
     ensureAttendance,
     addWorker,
     saveWorker,

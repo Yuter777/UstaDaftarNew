@@ -1,5 +1,6 @@
 import { toIsoDate } from '@usta/core';
 import { dataSource } from '@/data';
+import { isOffline } from './net';
 import { supabase } from './supabase';
 
 export interface UsdRate {
@@ -20,6 +21,7 @@ export const MOCK_USD_RATE = 11_980;
 export async function getUsdRate(date?: string): Promise<UsdRate> {
   const day = date ?? toIsoDate(new Date());
   if (dataSource === 'mock') return { rate: MOCK_USD_RATE, date: day, source: 'cbu' };
+  if (isOffline()) throw new TypeError('offline');
   const { data, error } = await supabase().functions.invoke<UsdRate>('fx-rate', {
     body: { date: day },
   });

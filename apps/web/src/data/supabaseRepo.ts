@@ -1,7 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { toIsoDate, type Attendance, type AttendanceChange } from '@usta/core';
+import { isNative } from '@/lib/native';
+import { isOffline, withTimeout } from '@/lib/net';
 import { supabase } from '@/lib/supabase';
 import { splitByArchive } from './attendanceScope';
+import { createLocalCache } from './localCache';
 import type { AttendanceChangeRow, AttendanceRow, Database } from './database.types';
 import {
   attendanceChangeFromRow,
@@ -31,7 +34,6 @@ import type { Repo, SharedView, TeamData } from './repo';
 import * as auth from './supabaseAuth';
 
 const QUEUE_KEY = 'usta-daftar:queue:v1';
-const SNAPSHOT_KEY = 'usta-daftar:snapshot:v1';
 const PAGE = 1000;
 
 /** Server/tarmoq xatosi: status 0 = tarmoq yo‘q */
@@ -47,13 +49,33 @@ export class DbError extends Error {
 }
 
 export function isTransient(e: unknown): boolean {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  if (isOffline()) return true;
   if (e instanceof DbError) {
     const s = e.status;
     return s === 0 || s === 401 || s === 408 || s === 429 || s >= 500;
   }
   // fetch TypeError va boshqa kutilmagan xatolar — tarmoq deb hisoblaymiz
   return e instanceof TypeError;
+}
+
+/** Oflaynda so‘rov yuborilmaydi: eskirgan tokenni yangilashga urinish ~30 soniya kuttiradi */
+function assertOnline(): void {
+  if (isOffline()) throw new DbError(0, '', 'offline');
+}
+
+/** Telefonda nusxa bo‘lsa, sekin tarmoqni shuncha kutamiz, keyin nusxa ko‘rsatiladi */
+const PATIENCE_MS = 4000;
+
+/** Serverdan o‘qish; vaqtinchalik xato yoki sekin tarmoqda — telefondagi nusxa (bo‘lsa) */
+async function readOr<T>(saved: T | null, load: () => Promise<T>): Promise<T> {
+  try {
+    assertOnline();
+    if (saved === null) return await load();
+    return (await withTimeout(load(), PATIENCE_MS, null)) ?? saved;
+  } catch (e) {
+    if (saved === null || !isTransient(e)) throw e;
+    return saved;
+  }
 }
 
 type Res = { error: { code?: string; message: string } | null; status: number };
@@ -116,6 +138,7 @@ async function fetchAttendance(siteIds: readonly string[]): Promise<Attendance[]
 }
 
 async function exec(op: Op): Promise<void> {
+  assertOnline();
   const d = db();
   switch (op.kind) {
     case 'team':
@@ -180,26 +203,10 @@ async function exec(op: Op): Promise<void> {
   }
 }
 
-function readSnapshot(userId: string): TeamData | null {
-  try {
-    const raw = localStorage.getItem(SNAPSHOT_KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw) as { userId: string; data: TeamData };
-    return s.userId === userId ? s.data : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSnapshot(userId: string, data: TeamData): void {
-  try {
-    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({ userId, data }));
-  } catch {
-    // joy yetmasa — oflayn nusxasiz ishlaymiz
-  }
-}
+const cache = createLocalCache(() => localStorage);
 
 async function fetchTeamData(teamId: string): Promise<TeamData> {
+  assertOnline();
   const [teamRes, workers, siteRows, ows, pays, links] = await Promise.all([
     db().from('teams').select('*').eq('id', teamId).single(),
     fetchAll<Database['public']['Tables']['workers']['Row']>('workers', 'created_at'),
@@ -231,14 +238,24 @@ const byNewest = (a: AttendanceChange, b: AttendanceChange) =>
 
 export function createSupabaseRepo(): Repo {
   let queue: OfflineQueue | null = null;
+  /** Server qabul qilgan amallar soni — yuklash paytida o‘zgarsa, qayta yuklanadi */
+  let sent = 0;
 
   function q(): OfflineQueue {
     if (queue) return queue;
     queue = createQueue({
       storage: localStorage,
       key: QUEUE_KEY,
-      exec,
+      async exec(op) {
+        await exec(op);
+        sent++;
+        const userId = auth.storedUser()?.id;
+        if (userId) cache.applySent(userId, op);
+      },
       isTransient,
+      // Yozuv telefonda allaqachon saqlangan — ilovada forma tarmoqni uzoq kutmaydi
+      maxWaitMs: isNative ? 1000 : 4000,
+      onChange: (n) => window.dispatchEvent(new CustomEvent('usta:pending', { detail: n })),
       onDropped: (op, e) => {
         console.warn('sync: amal tashlandi', op, e);
         window.dispatchEvent(new CustomEvent('usta:sync-dropped'));
@@ -258,6 +275,29 @@ export function createSupabaseRepo(): Repo {
 
   const put = (op: Op) => q().enqueue(op);
 
+  function withPending(d: TeamData): TeamData {
+    for (const op of q().pending()) applyOp(d, op);
+    return d;
+  }
+
+  /** Android: arxiv davomati va davomat tarixi ham telefonda bo‘lsin (oflaynda ochilishi uchun) */
+  async function warm(userId: string, d: TeamData): Promise<void> {
+    const missing = cache.archiveMissing(userId, d.deferredSiteIds ?? []);
+    if (missing.length) cache.saveArchive(userId, missing, await fetchAttendance(missing));
+    const r = await db()
+      .from('attendance_changes')
+      .select('*')
+      .order('changed_at', { ascending: false })
+      .limit(PAGE);
+    if (r.error) return;
+    const rows = ((r.data ?? []) as AttendanceChangeRow[]).map(attendanceChangeFromRow);
+    const bySite: Record<string, AttendanceChange[]> = {};
+    // Chegaraga yetmagan bo‘lsa — hamma tarix shu, bo‘sh obyektlar ham aniq
+    if (rows.length < PAGE) for (const s of d.sites) bySite[s.id] = [];
+    for (const c of rows) (bySite[c.objectId] ??= []).push(c);
+    cache.saveChanges(userId, bySite);
+  }
+
   return {
     getSession: auth.getSession,
     signIn: auth.signIn,
@@ -266,29 +306,49 @@ export function createSupabaseRepo(): Repo {
     saveLang: auth.saveLang,
 
     async loadTeamData() {
-      const { data } = await supabase().auth.getSession();
-      const userId = data.session?.user.id;
+      const userId = (await auth.currentUser())?.id;
       if (!userId) throw new Error('not signed in');
-      const teamId = await auth.currentTeamId().catch(() => readSnapshot(userId)?.team.id);
+      const teamId = await auth.currentTeamId().catch(() => cache.snapshot(userId)?.team.id);
       if (!teamId) throw new Error('team');
 
       // Avval kutilayotgan o‘zgarishlarni yuborib ko‘ramiz
       await q().flush();
       let result: TeamData;
       try {
-        result = await fetchTeamData(teamId);
-        writeSnapshot(userId, result);
+        let before: number;
+        let tries = 0;
+        do {
+          before = sent;
+          result = await fetchTeamData(teamId);
+        } while (before !== sent && ++tries < 3);
+        cache.saveSnapshot(userId, result);
+        if (isNative) void warm(userId, result).catch(() => undefined);
       } catch (e) {
-        const snap = readSnapshot(userId);
+        const snap = cache.snapshot(userId);
         if (!snap || !isTransient(e)) throw e;
         result = snap; // oflayn: oxirgi nusxa
       }
-      for (const op of q().pending()) applyOp(result, op);
-      return result;
+      return withPending(result);
+    },
+
+    cachedTeamData() {
+      const userId = isNative ? auth.storedUser()?.id : undefined;
+      const snap = userId ? cache.snapshot(userId) : null;
+      return snap && withPending(snap);
+    },
+
+    async flushPending() {
+      if (q().pending().length) await withTimeout(q().flush(), 8000, undefined);
+      return q().pending().length;
     },
 
     async loadAttendance(siteIds) {
-      let rows = await fetchAttendance(siteIds);
+      const userId = auth.storedUser()?.id;
+      let rows = await readOr(userId ? cache.archived(userId, siteIds) : null, async () => {
+        const fresh = await fetchAttendance(siteIds);
+        if (userId) cache.saveArchive(userId, siteIds, fresh);
+        return fresh;
+      });
       for (const op of q().pending()) rows = applyAttendanceOp(rows, op);
       const ids = new Set(siteIds);
       return rows.filter((a) => ids.has(a.objectId));
@@ -328,21 +388,27 @@ export function createSupabaseRepo(): Repo {
         .flatMap((op) =>
           op.kind === 'attChange' && op.change.objectId === siteId ? [op.change] : [],
         );
-      const r = await db()
-        .from('attendance_changes')
-        .select('*')
-        .eq('site_id', siteId)
-        .order('changed_at', { ascending: false })
-        .limit(300);
-      if (r.error && MISSING_TABLE.has(r.error.code ?? '')) return pending;
-      check(r);
-      const rows = ((r.data ?? []) as AttendanceChangeRow[]).map(attendanceChangeFromRow);
+      const userId = auth.storedUser()?.id;
+      const rows = await readOr(userId ? cache.changes(userId, siteId) : null, async () => {
+        const r = await db()
+          .from('attendance_changes')
+          .select('*')
+          .eq('site_id', siteId)
+          .order('changed_at', { ascending: false })
+          .limit(300);
+        if (r.error && MISSING_TABLE.has(r.error.code ?? '')) return [];
+        check(r);
+        const fresh = ((r.data ?? []) as AttendanceChangeRow[]).map(attendanceChangeFromRow);
+        if (userId) cache.saveChanges(userId, { [siteId]: fresh });
+        return fresh;
+      });
       const seen = new Set(rows.map((c) => c.id));
       return [...pending.filter((c) => !seen.has(c.id)), ...rows].sort(byNewest);
     },
 
     async createShareLink(workerId) {
       // Token serverda yaratiladi — internet kerak. Avval navbat (odam hali yuborilmagan bo‘lishi mumkin).
+      assertOnline();
       await q().flush();
       const teamId = await auth.currentTeamId();
       const existing = await db()

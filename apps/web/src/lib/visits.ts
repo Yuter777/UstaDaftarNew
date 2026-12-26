@@ -8,6 +8,8 @@
 import type { RouteLocationNormalized } from 'vue-router';
 import { dataSource } from '@/data';
 import { i18n } from '@/i18n';
+import { isNative } from './native';
+import { isOffline } from './net';
 import { supabase } from './supabase';
 import { telegram } from './telegram';
 
@@ -46,6 +48,7 @@ export function deviceOf(ua: string): 'mobile' | 'tablet' | 'desktop' {
 
 function sourceOf(): 'telegram' | 'pwa' | 'web' {
   if (telegram.isInside) return 'telegram';
+  if (isNative) return 'pwa'; // bazada alohida «android» turi yo‘q
   try {
     if (window.matchMedia('(display-mode: standalone)').matches) return 'pwa';
   } catch {
@@ -76,7 +79,7 @@ export function isBot(ua: string, webdriver = false): boolean {
 
 /** Router `afterEach` dan chaqiriladi. Sahifa yuklanishida bir marta + kirgandan keyin yana bir marta. */
 export async function trackVisit(to: RouteLocationNormalized): Promise<void> {
-  if (dataSource !== 'supabase') return;
+  if (dataSource !== 'supabase' || isOffline()) return;
   try {
     if (isBot(navigator.userAgent, navigator.webdriver === true)) return;
     const sb = supabase();

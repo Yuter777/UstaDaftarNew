@@ -35,6 +35,12 @@ export default {
     people: 'Odamlar',
     profile: 'Profil',
   },
+  sync: {
+    offline: 'Internet yo‘q — yozuvlar telefonda saqlanadi',
+    offlineN: 'Internet yo‘q — {n} ta yozuv keyin yuboriladi',
+    sending: 'Yuborilmoqda: {n}',
+    logoutBlocked: '{n} ta yozuv hali yuborilmagan. Avval internetga ulaning',
+  },
   errors: {
     offline: 'Internet yo‘q. Qayta urinib ko‘ring',
     authFailed: 'Kirib bo‘lmadi. Qayta urinib ko‘ring',

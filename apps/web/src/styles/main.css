@@ -9,8 +9,12 @@
      * (Close, ⌄ ⋮) sahifa ustida turadi. telegram-web-app.js bu o‘lchamlarni CSS
      * o‘zgaruvchilarda beradi; oddiy brauzerda va ixcham rejimda ular 0.
      */
-    --tg-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
-    --tg-bottom: var(--tg-safe-area-inset-bottom, 0px);
+    /* --safe-area-inset-* ni Android ilovada Capacitor (SystemBars) beradi */
+    --tg-top: max(
+      calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)),
+      var(--safe-area-inset-top, 0px)
+    );
+    --tg-bottom: max(var(--tg-safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }

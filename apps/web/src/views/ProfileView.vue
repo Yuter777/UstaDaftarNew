@@ -126,7 +126,14 @@ function setTheme(th: Theme) {
 }
 
 async function logout() {
+  // Yuborilmagan yozuvlar bilan chiqilsa, ular yo‘qolishi mumkin
+  const unsent = await auth.unsent();
+  if (unsent) {
+    ui.toast(t('sync.logoutBlocked', { n: unsent }), 'error', 5000);
+    return;
+  }
   await auth.signOut();
+  data.reset();
   router.replace(paths.login);
 }
 </script>

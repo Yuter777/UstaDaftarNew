@@ -41,6 +41,27 @@ function setup(opts: { online?: () => boolean; fail?: (op: Op) => Error | null }
 }
 
 describe('offlineQueue', () => {
+  it('sekin tarmoq: maxWaitMs dan keyin qabul qilinadi, keyingi doimiy xato onDropped’ga boradi', async () => {
+    let fail: (e: Error) => void = () => undefined;
+    const dropped: Op[] = [];
+    const counts: number[] = [];
+    const q = createQueue({
+      storage: new MemStorage(),
+      key: 'q',
+      exec: () => new Promise((_, reject) => (fail = reject)),
+      isTransient: (e) => e instanceof Transient,
+      onDropped: (op) => dropped.push(op),
+      onChange: (n) => counts.push(n),
+      maxWaitMs: 5,
+    });
+    await q.enqueue(att('2026-11-01'));
+    expect(q.pending()).toHaveLength(1);
+    fail(new Error('RLS'));
+    await q.flush();
+    expect(dropped).toHaveLength(1);
+    expect(counts).toEqual([1, 0]);
+  });
+
   it('online: amal darhol yuboriladi', async () => {
     const { q, sent } = setup();
     await q.enqueue(att('2026-11-01'));

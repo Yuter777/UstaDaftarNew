@@ -1,4 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { fetchWithTimeout } from './net';
+
+export const AUTH_STORAGE_KEY = 'usta-daftar:auth';
 
 let client: SupabaseClient | null = null;
 
@@ -14,8 +17,9 @@ export function supabase(): SupabaseClient {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
-      storageKey: 'usta-daftar:auth',
+      storageKey: AUTH_STORAGE_KEY,
     },
+    global: { fetch: fetchWithTimeout },
   });
   return client;
 }

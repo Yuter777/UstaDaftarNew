@@ -1,7 +1,9 @@
 import { paths } from '@/router/paths';
 import type { User } from '@supabase/supabase-js';
 import { isLocale, type Locale } from '@/i18n';
-import { supabase } from '@/lib/supabase';
+import { isNative } from '@/lib/native';
+import { isOffline, withTimeout } from '@/lib/net';
+import { AUTH_STORAGE_KEY, supabase } from '@/lib/supabase';
 import { telegram } from '@/lib/telegram';
 import { AuthCancelledError, BotLoginError } from './authErrors';
 import type { AuthProvider, Session, SignInOptions } from './repo';
@@ -11,39 +13,75 @@ let teamIdCache: { userId: string; teamId: string; telegramId: number | null } |
 
 const SESSION_CACHE_KEY = 'usta-daftar:session:v1';
 
+/** Qurilmada saqlangan sessiya egasi (token muddati o‘tgan bo‘lsa ham) */
+export function storedUser(): User | null {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    const s = raw ? (JSON.parse(raw) as { refresh_token?: string; user?: User }) : null;
+    return s?.refresh_token && s.user?.id ? s.user : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Joriy foydalanuvchi. Access token 1 soatda eskiradi va internetsiz yangilanmaydi — bunda
+ * `getSession()` null qaytaradi, lekin foydalanuvchi chiqmagan: sessiya xotirada turibdi.
+ * Sessiya haqiqatan bekor qilingan bo‘lsa, Supabase uni xotiradan o‘zi o‘chiradi.
+ */
+export async function currentUser(): Promise<User | null> {
+  const stored = storedUser();
+  if (stored && isOffline()) return stored;
+  const session = supabase()
+    .auth.getSession()
+    .then((r) => r.data.session?.user ?? null);
+  const user = stored ? await withTimeout(session, 5000, null) : await session;
+  return user ?? storedUser();
+}
+
 export async function currentTeamId(): Promise<string> {
-  const { data } = await supabase().auth.getSession();
-  const user = data.session?.user;
+  const user = storedUser() ?? (await currentUser());
   if (!user) throw new Error('not signed in');
   if (teamIdCache?.userId === user.id) return teamIdCache.teamId;
   const s = await sessionFor(user);
   return s.teamId;
 }
 
+function rememberSession(s: Session): Session {
+  try {
+    localStorage.setItem(
+      SESSION_CACHE_KEY,
+      JSON.stringify({ session: s, telegramId: teamIdCache?.telegramId ?? null }),
+    );
+  } catch {
+    /* empty */
+  }
+  return s;
+}
+
+/** Oxirgi ma’lum sessiya (oflayn ochilish uchun) */
+function rememberedSession(user: User): Session | null {
+  try {
+    const raw = localStorage.getItem(SESSION_CACHE_KEY);
+    const c = raw ? (JSON.parse(raw) as { session: Session; telegramId: number | null }) : null;
+    if (c?.session.userId !== user.id) return null;
+    teamIdCache = { userId: user.id, teamId: c.session.teamId, telegramId: c.telegramId };
+    return c.session;
+  } catch {
+    return null;
+  }
+}
+
 /** buildSession + oflayn zaxira: internet yo‘q bo‘lsa oxirgi ma’lum sessiya */
 async function sessionFor(user: User): Promise<Session> {
   try {
-    const s = await buildSession(user);
-    try {
-      localStorage.setItem(
-        SESSION_CACHE_KEY,
-        JSON.stringify({ session: s, telegramId: teamIdCache?.telegramId ?? null }),
-      );
-    } catch {
-      /* empty */
-    }
-    return s;
+    if (isOffline()) throw new TypeError('offline');
+    const s = await withTimeout(buildSession(user), 6000, null);
+    if (!s) throw new TypeError('timeout');
+    return rememberSession(s);
   } catch (e) {
-    try {
-      const raw = localStorage.getItem(SESSION_CACHE_KEY);
-      const c = raw ? (JSON.parse(raw) as { session: Session; telegramId: number | null }) : null;
-      if (c && c.session.userId === user.id) {
-        teamIdCache = { userId: user.id, teamId: c.session.teamId, telegramId: c.telegramId };
-        return c.session;
-      }
-    } catch {
-      /* empty */
-    }
+    const s = rememberedSession(user);
+    if (s) return s;
     throw e;
   }
 }
@@ -98,7 +136,7 @@ async function buildSession(user: User): Promise<Session> {
 async function sessionFromTokenHash(tokenHash: string): Promise<Session> {
   const v = await supabase().auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
   if (v.error || !v.data.user) throw v.error ?? new Error('verifyOtp');
-  return buildSession(v.data.user);
+  return rememberSession(await buildSession(v.data.user));
 }
 
 async function exchange(body: Record<string, unknown>): Promise<Session> {
@@ -133,16 +171,60 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
  * havola → botda «Ha, kiraman» → sahifa har 2 soniyada so‘raydi → sessiya.
  */
 async function signInViaBot(opts: SignInOptions = {}): Promise<Session> {
-  const sb = supabase();
-  const start = await sb.functions.invoke<{ token?: string; url?: string; expires_in?: number }>(
-    'auth-telegram',
-    { body: { mode: 'bot-start' } },
-  );
-  const { token, url } = start.data ?? {};
-  if (start.error || !token || !url) throw start.error ?? new Error('bot-start');
-  opts.onBotLink?.(url);
+  const saved = pendingBotLogin();
+  const login = saved ?? (await startBotLogin());
+  opts.onBotLink?.(login.url, saved !== null);
+  try {
+    return await waitBotLogin(login, opts);
+  } finally {
+    localStorage.removeItem(BOT_LOGIN_KEY);
+  }
+}
 
-  const deadline = Date.now() + (start.data?.expires_in ?? 300) * 1000;
+interface BotLogin {
+  token: string;
+  url: string;
+  deadline: number;
+}
+
+const BOT_LOGIN_KEY = 'usta-daftar:bot-login';
+
+/**
+ * Boshlangan, hali tugamagan kirish. Telegram’ga o‘tilganda Android ilovani xotiradan
+ * o‘chirishi mumkin — qaytganda shu joydan davom etadi.
+ */
+export function pendingBotLogin(): BotLogin | null {
+  try {
+    const raw = localStorage.getItem(BOT_LOGIN_KEY);
+    const p = raw ? (JSON.parse(raw) as BotLogin) : null;
+    return p?.token && p.url && p.deadline > Date.now() ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+async function startBotLogin(): Promise<BotLogin> {
+  const { data, error } = await supabase().functions.invoke<{
+    token?: string;
+    url?: string;
+    expires_in?: number;
+  }>('auth-telegram', { body: { mode: 'bot-start' } });
+  if (error || !data?.token || !data.url) throw error ?? new Error('bot-start');
+  const login: BotLogin = {
+    token: data.token,
+    url: data.url,
+    deadline: Date.now() + (data.expires_in ?? 300) * 1000,
+  };
+  try {
+    localStorage.setItem(BOT_LOGIN_KEY, JSON.stringify(login));
+  } catch {
+    /* empty */
+  }
+  return login;
+}
+
+async function waitBotLogin({ token, deadline }: BotLogin, opts: SignInOptions): Promise<Session> {
+  const sb = supabase();
   while (Date.now() < deadline) {
     await pause(2000, opts.signal);
     const r = await sb.functions.invoke<{ status?: string; token_hash?: string }>('auth-telegram', {
@@ -163,8 +245,14 @@ function signInWebApp(): Promise<Session> {
 
 export async function getSession(): Promise<Session | null> {
   const sb = supabase();
-  const { data } = await sb.auth.getSession();
-  const user = data.session?.user;
+  const stored = isNative ? storedUser() : null;
+  const remembered = stored && rememberedSession(stored);
+  if (stored && remembered) {
+    // Ilova tarmoqni kutmasdan ochilsin; profil (til, ism) nusxasi fonda yangilanadi
+    void sessionFor(stored).catch(() => undefined);
+    return remembered;
+  }
+  const user = await currentUser();
 
   if (telegram.isInside) {
     // Telegram ichida: sessiya boshqa Telegram akkauntiga tegishli bo‘lsa — qayta kirish

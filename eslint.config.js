@@ -4,7 +4,15 @@ import skipFormatting from 'eslint-config-prettier';
 
 export default defineConfigWithVueTs(
   {
-    ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', 'design/**', 'docs/**'],
+    ignores: [
+      '**/dist-android/**',
+      'apps/web/android/**',
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      'design/**',
+      'docs/**',
+    ],
   },
   pluginVue.configs['flat/recommended'],
   vueTsConfigs.recommended,

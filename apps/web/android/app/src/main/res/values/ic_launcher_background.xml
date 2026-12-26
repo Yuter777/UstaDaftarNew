@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#C2410C</color>
+    <!-- Yuklanish ekrani foni (index.html #splash bilan bir xil) -->
+    <color name="splash_background">#141311</color>
+</resources>

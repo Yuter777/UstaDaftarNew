@@ -19,7 +19,7 @@ export interface SignInOptions {
    * Saytda Telegram bilan kirish botda tasdiqlanadi: havola tayyor bo‘lganda chaqiriladi
    * (sahifa «Telegram’ni ochish» tugmasi va kutish holatini ko‘rsatadi).
    */
-  onBotLink?: (url: string) => void;
+  onBotLink?: (url: string, resumed: boolean) => void;
   /** Kutishni bekor qilish */
   signal?: AbortSignal;
 }
@@ -83,6 +83,10 @@ export interface Repo {
   // --- o‘qish ---
   /** Arxivdagi obyektlar davomatisiz (`TeamData.deferredSiteIds`) */
   loadTeamData(): Promise<TeamData>;
+  /** Android: telefondagi nusxa darhol ko‘rsatiladi, yangisi fonda yuklanadi. Yo‘q bo‘lsa — null */
+  cachedTeamData?(): TeamData | null;
+  /** Hali serverga yuborilmagan o‘zgarishlarni yuborib ko‘rish; qolganlari soni */
+  flushPending?(): Promise<number>;
   /** Berilgan obyektlarning butun davomati (kutilayotgan oflayn o‘zgarishlar bilan) */
   loadAttendance(siteIds: readonly string[]): Promise<Attendance[]>;
 

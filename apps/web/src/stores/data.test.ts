@@ -5,6 +5,7 @@ import type { TeamData } from '@/data/repo';
 
 const repo = vi.hoisted(() => ({
   loadTeamData: vi.fn(),
+  cachedTeamData: vi.fn(),
   loadAttendance: vi.fn(),
   savePayment: vi.fn(),
   saveAttendance: vi.fn(),
@@ -177,5 +178,42 @@ describe('data store: davomat tarixi va odamni o‘chirish', () => {
     expect(await d.deleteWorker('w')).toBe(true);
     expect(d.attendance).toHaveLength(0);
     expect(repo.deleteWorker).toHaveBeenCalledWith('w');
+  });
+});
+
+describe('data store: telefondagi nusxa va fonda yangilash', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.resetAllMocks();
+  });
+
+  it('nusxa darhol ko‘rsatiladi, keyin serverniki bilan almashadi', async () => {
+    const cached = { ...teamData(), attendance: [] };
+    repo.cachedTeamData.mockReturnValue(cached);
+    let answer: (d: TeamData) => void = () => undefined;
+    repo.loadTeamData.mockReturnValue(new Promise((r) => (answer = r)));
+    const d = useDataStore();
+    await d.load();
+    expect(d.status).toBe('ready');
+    expect(d.attendance).toHaveLength(0);
+    answer(teamData());
+    await vi.waitFor(() => expect(d.attendance).toHaveLength(1));
+  });
+
+  it('refresh ochilgan arxiv davomatini saqlaydi; reset dan keyin eski javob qo‘llanmaydi', async () => {
+    repo.loadTeamData.mockImplementation(async () => teamData());
+    repo.loadAttendance.mockResolvedValue([att('x', '2026-01-05')]);
+    const d = useDataStore();
+    await d.load();
+    await d.ensureAttendance(['x']);
+    await d.refresh();
+    expect(d.hasAttendance('x')).toBe(true);
+    expect(d.attendance).toHaveLength(2);
+
+    const p = d.refresh();
+    d.reset();
+    await p;
+    expect(d.team).toBeNull();
+    expect(d.sites).toHaveLength(0);
   });
 });
