@@ -129,21 +129,22 @@ function cellClass(d: string) {
       </div>
 
       <section class="mt-4 rounded-[22px] bg-dark-card p-5 text-white">
-        <p class="text-16 font-semibold text-white/75">{{ t('shared.remains') }}</p>
+        <p
+          v-if="site.row.remaining !== null && site.row.remaining < 0"
+          class="text-16 font-semibold text-red-400"
+        >
+          {{ t('shared.overpaid') }}
+        </p>
+        <p v-else class="text-16 font-semibold text-white/75">{{ t('shared.remains') }}</p>
         <p
           v-if="site.row.remaining !== null"
-          class="mt-1 text-38 leading-tight font-extrabold text-highlight tabular-nums"
+          class="mt-1 text-38 leading-tight font-extrabold tabular-nums"
+          :class="site.row.remaining < 0 ? 'text-red-400' : 'text-highlight'"
         >
           {{ f.moneyWithUnit(Math.abs(site.row.remaining)) }}
         </p>
         <p v-else class="mt-1 text-22 font-bold text-highlight">
           {{ t('shared.afterFinish') }}
-        </p>
-        <p
-          v-if="site.row.remaining !== null && site.row.remaining < 0"
-          class="text-14 text-white/70"
-        >
-          {{ t('shared.overpaid') }}
         </p>
         <div class="mt-4 grid grid-cols-3 gap-2 border-t border-white/15 pt-4">
           <div>

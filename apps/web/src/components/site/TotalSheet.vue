@@ -13,7 +13,7 @@ const open = defineModel<boolean>('open', { required: true });
 const { t } = useI18n();
 const data = useDataStore();
 const st = useSiteTotal();
-const { mode, area, price, sum, currency, rate, source } = st;
+const { sum, currency, rate, source } = st;
 const saving = ref(false);
 
 watch(open, (v) => {
@@ -32,9 +32,6 @@ async function save() {
   <BottomSheet v-model:open="open" :title="t('money.totalTitle')">
     <div class="flex flex-col gap-4 pb-2">
       <SiteTotalForm
-        v-model:mode="mode"
-        v-model:area="area"
-        v-model:price="price"
         v-model:sum="sum"
         v-model:currency="currency"
         v-model:rate="rate"

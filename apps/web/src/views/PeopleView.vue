@@ -119,6 +119,12 @@ const formOpen = ref(false);
             </p>
             <p class="text-17 font-bold text-muted">{{ t('people.afterFinish') }}</p>
           </template>
+          <template v-else-if="(info.get(w.id)?.remaining ?? 0) < 0">
+            <p class="text-13 font-semibold text-bad">{{ t('money.overpaid') }}</p>
+            <p class="text-19 font-extrabold text-bad tabular-nums">
+              {{ f.money(-(info.get(w.id)?.remaining ?? 0)) }}
+            </p>
+          </template>
           <template v-else>
             <p class="text-13 text-muted">{{ t('people.remains') }}</p>
             <p

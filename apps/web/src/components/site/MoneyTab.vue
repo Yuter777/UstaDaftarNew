@@ -223,7 +223,10 @@ function cardClick() {
         </p>
       </div>
       <div class="shrink-0 text-right">
-        <p class="text-14 text-muted">
+        <p
+          class="text-14"
+          :class="(r.remaining ?? 0) < 0 ? 'font-semibold text-bad' : 'text-muted'"
+        >
           {{ (r.remaining ?? 0) < 0 ? t('money.overpaid') : t('money.remains') }}
         </p>
         <p v-if="r.remaining === 0 && (r.earned ?? 0) > 0" class="text-19 font-bold text-ok">
@@ -232,7 +235,7 @@ function cardClick() {
         <p
           v-else
           class="text-24 font-extrabold tabular-nums"
-          :class="(r.remaining ?? 0) < 0 ? 'text-muted' : 'text-accent'"
+          :class="(r.remaining ?? 0) < 0 ? 'text-bad' : 'text-accent'"
         >
           {{ f.money(Math.abs(r.remaining ?? 0)) }}
         </p>
@@ -291,12 +294,18 @@ function cardClick() {
             </p>
           </template>
           <template v-else>
-            <p class="text-14 text-muted">{{ t('money.remains') }}</p>
+            <p class="text-14" :class="r.remaining < 0 ? 'font-semibold text-bad' : 'text-muted'">
+              {{ r.remaining < 0 ? t('money.overpaid') : t('money.remains') }}
+            </p>
             <p v-if="r.remaining === 0" class="text-19 font-bold text-ok">
               {{ t('money.paidOff') }} ✓
             </p>
-            <p v-else class="text-24 font-extrabold text-accent tabular-nums">
-              {{ f.money(r.remaining) }}
+            <p
+              v-else
+              class="text-24 font-extrabold tabular-nums"
+              :class="r.remaining < 0 ? 'text-bad' : 'text-accent'"
+            >
+              {{ f.money(Math.abs(r.remaining)) }}
             </p>
           </template>
         </div>

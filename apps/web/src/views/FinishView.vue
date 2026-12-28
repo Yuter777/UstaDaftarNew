@@ -31,7 +31,7 @@ const data = useDataStore();
 const ui = useUiStore();
 const router = useRouter();
 const st = useSiteTotal();
-const { mode, area, price, sum, currency, rate, source } = st;
+const { sum, currency, rate, source } = st;
 
 const site = computed(() => data.siteById.get(props.id));
 const finished = computed(() => site.value?.status === 'finished');
@@ -114,9 +114,6 @@ async function confirm() {
   for (const [k, v] of Object.entries(pieces)) pieceAmounts[k] = v ?? 0;
   const ok = await data.finishSite(s.id, {
     endDate: endDate.value,
-    totalMode: mode.value,
-    areaM2: mode.value === 'm2' ? (area.value ?? undefined) : undefined,
-    pricePerM2: mode.value === 'm2' ? (price.value ?? undefined) : undefined,
     total,
     pieceAmounts,
   });
@@ -177,9 +174,6 @@ async function reopen() {
         <section class="card p-4">
           <p class="mb-3 text-15 font-semibold text-muted">{{ t('finish.total') }}</p>
           <SiteTotalForm
-            v-model:mode="mode"
-            v-model:area="area"
-            v-model:price="price"
             v-model:sum="sum"
             v-model:currency="currency"
             v-model:rate="rate"

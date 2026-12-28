@@ -54,9 +54,7 @@ export interface NewPaymentInput {
 
 export interface FinishInput {
   endDate: string;
-  totalMode: Site['totalMode'];
-  areaM2?: number;
-  pricePerM2?: number;
+  /** Obyekt summasi — faqat umumiy summa (m² × narx olib tashlangan) */
   total: Money;
   pieceAmounts: Record<string, number>;
 }
@@ -622,9 +620,9 @@ export const useDataStore = defineStore('data', () => {
       status: 'finished',
       finishedAt: new Date().toISOString(),
       endDate: f.endDate,
-      totalMode: f.totalMode,
-      areaM2: f.areaM2,
-      pricePerM2: f.pricePerM2,
+      totalMode: 'sum',
+      areaM2: undefined,
+      pricePerM2: undefined,
       total: f.total,
     });
   }

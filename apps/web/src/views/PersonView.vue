@@ -276,12 +276,23 @@ async function deletePerson(): Promise<boolean> {
                 <p class="text-16 font-bold text-muted">{{ t('people.afterFinish') }}</p>
               </template>
               <template v-else>
-                <p class="text-13 text-muted">{{ t('money.remains') }}</p>
+                <p
+                  class="text-13"
+                  :class="row.remaining < 0 ? 'font-semibold text-bad' : 'text-muted'"
+                >
+                  {{ row.remaining < 0 ? t('money.overpaid') : t('money.remains') }}
+                </p>
                 <p
                   class="text-20 font-extrabold tabular-nums"
-                  :class="row.remaining > 0 ? 'text-accent' : 'text-muted'"
+                  :class="
+                    row.remaining < 0
+                      ? 'text-bad'
+                      : row.remaining > 0
+                        ? 'text-accent'
+                        : 'text-muted'
+                  "
                 >
-                  {{ f.money(row.remaining) }}
+                  {{ f.money(Math.abs(row.remaining)) }}
                 </p>
               </template>
             </div>

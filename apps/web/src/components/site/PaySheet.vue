@@ -133,6 +133,7 @@ const preview = computed(() => {
       label: t('pay.debtRemains'),
       from: s.clientDebt,
       to: s.clientDebt - delta.value,
+      over: false,
     };
   }
   const row = s.rows.find((r) => r.workerId === workerId.value);
@@ -143,9 +144,11 @@ const preview = computed(() => {
       label: t('pay.remainsFor', { name }),
       from: row.remaining,
       to: row.remaining - delta.value,
+      // Hisobidan ko‘p berilyapti — qizil ogohlantirish
+      over: delta.value > 0 && row.remaining - delta.value < 0,
     };
   }
-  return { label: t('money.received'), from: row.paid, to: row.paid + delta.value };
+  return { label: t('money.received'), from: row.paid, to: row.paid + delta.value, over: false };
 });
 
 const workerMissing = computed(() => direction.value === 'out' && !workerId.value);
@@ -294,9 +297,13 @@ async function remove() {
           {{ preview.label }}
         </span>
         <span v-if="preview" class="text-18 font-bold whitespace-nowrap tabular-nums">
-          {{ f.money(preview.from) }} → {{ f.money(preview.to) }}
+          {{ f.money(preview.from) }} →
+          <span :class="{ 'text-bad': preview.over }">{{ f.money(preview.to) }}</span>
         </span>
       </div>
+      <p v-if="preview?.over" role="alert" class="-mt-2 px-1 text-15 font-semibold text-bad">
+        {{ t('pay.overWarn', { v: f.money(-preview.to) }) }}
+      </p>
 
       <div class="flex items-center gap-3">
         <DateField v-model="paidAt" variant="link" :max="data.today" :label="t('common.today')">
