@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import {
   balanceForWorker,
   formatName,
-  isArchived,
+  isOldFinished,
   nextDayStatus,
   settleSite,
   toIsoDate,
@@ -97,7 +97,7 @@ export const useDataStore = defineStore('data', () => {
   const links = ref<ShareLink[]>([]);
   /** Davomat tarixi (o‘tgan kun o‘zgarishlari) — obyekt tarixini ochganda yuklanadi */
   const changes = ref<AttendanceChange[]>([]);
-  /** Davomati hali yuklanmagan (arxivdagi) obyektlar — `ensureAttendance` yuklaydi */
+  /** Davomati hali yuklanmagan (eski tugagan) obyektlar — `ensureAttendance` yuklaydi */
   const deferred = ref(new Set<string>());
   const attInflight = new Map<string, Promise<boolean>>();
   const status = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -137,6 +137,9 @@ export const useDataStore = defineStore('data', () => {
     deferred.value = new Set(d.deferredSiteIds ?? []);
     payments.value = d.payments;
     links.value = d.links;
+    // Eski obyekt qayta ochilgan, lekin telefondagi nusxada davomati yo‘q — darhol olamiz
+    const reopened = d.sites.filter((s) => s.status === 'active' && deferred.value.has(s.id));
+    if (reopened.length) void ensureAttendance(reopened.map((s) => s.id));
   }
 
   async function load(force = false): Promise<void> {
@@ -172,7 +175,7 @@ export const useDataStore = defineStore('data', () => {
     try {
       const d = await repo.loadTeamData();
       if (gen !== generation) return;
-      // Ochib qo‘yilgan arxiv obyekti davomati ekrandan yo‘qolmasin
+      // Ochib qo‘yilgan eski obyekt davomati ekrandan yo‘qolmasin
       const known = new Set(sites.value.map((s) => s.id));
       const keep = new Set(
         (d.deferredSiteIds ?? []).filter((id) => known.has(id) && !deferred.value.has(id)),
@@ -207,12 +210,12 @@ export const useDataStore = defineStore('data', () => {
     status.value = 'idle';
   }
 
-  /** Shu obyektning davomati xotirada bormi (arxivdagilar kerak bo‘lganda yuklanadi) */
+  /** Shu obyektning davomati xotirada bormi (eski tugaganlarniki kerak bo‘lganda yuklanadi) */
   function hasAttendance(siteId: string): boolean {
     return !deferred.value.has(siteId);
   }
 
-  /** Arxivdagi obyektlar davomatini yuklash (bir obyekt bir marta). false — internet yo‘q */
+  /** Eski tugagan obyektlar davomatini yuklash (bir obyekt bir marta). false — internet yo‘q */
   async function ensureAttendance(siteIds: Iterable<string>): Promise<boolean> {
     const need = [...new Set(siteIds)].filter((id) => deferred.value.has(id));
     const fresh = need.filter((id) => !attInflight.has(id));
@@ -243,14 +246,10 @@ export const useDataStore = defineStore('data', () => {
       .filter((s) => s.status === 'active')
       .sort((a, b) => (a.startDate < b.startDate ? -1 : 1)),
   );
+  /** Tugagan obyektlar — hammasi, oxirgi tugagani tepada */
   const finishedSites = computed(() =>
     sites.value
-      .filter((s) => s.status === 'finished' && !isArchived(s, today.value))
-      .sort((a, b) => ((a.finishedAt ?? '') < (b.finishedAt ?? '') ? 1 : -1)),
-  );
-  const archivedSites = computed(() =>
-    sites.value
-      .filter((s) => isArchived(s, today.value))
+      .filter((s) => s.status === 'finished')
       .sort((a, b) => ((a.finishedAt ?? '') < (b.finishedAt ?? '') ? 1 : -1)),
   );
 
@@ -299,10 +298,10 @@ export const useDataStore = defineStore('data', () => {
     return { present, total, marked };
   }
 
-  /** Odamning barcha arxivlanmagan obyektlar bo‘yicha balansi */
+  /** Odamning balansi: faol va yaqinda (2 kun ichida) tugagan obyektlar bo‘yicha */
   function balance(workerId: string) {
     const bundles = sites.value
-      .filter((s) => !isArchived(s, today.value))
+      .filter((s) => !isOldFinished(s, today.value))
       .map((site) => ({
         site,
         objectWorkers: objectWorkers.value,
@@ -685,7 +684,6 @@ export const useDataStore = defineStore('data', () => {
     siteById,
     activeSites,
     finishedSites,
-    archivedSites,
     hasAttendance,
     getAttendance,
     membersOf,

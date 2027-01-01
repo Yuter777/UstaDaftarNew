@@ -1,6 +1,8 @@
 <script setup lang="ts" generic="T extends string">
+import type { Component } from 'vue';
+
 defineProps<{
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; icon?: Component }[];
   size?: 'lg' | 'sm';
   /** qora tanlangan (Pul yozish sheet) */
   dark?: boolean;
@@ -37,7 +39,11 @@ const model = defineModel<T>({ required: true });
       ]"
       @click="model = o.value"
     >
-      {{ o.label }}
+      <span v-if="o.icon" class="flex items-center justify-center gap-1.5">
+        <component :is="o.icon" :size="17" :stroke-width="2.25" class="shrink-0" />
+        <span class="truncate">{{ o.label }}</span>
+      </span>
+      <template v-else>{{ o.label }}</template>
     </button>
   </div>
 </template>

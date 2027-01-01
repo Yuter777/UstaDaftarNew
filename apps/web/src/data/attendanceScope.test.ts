@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Attendance, Site } from '@usta/core';
-import { replaceSiteAttendance, splitByArchive } from './attendanceScope';
+import { replaceSiteAttendance, splitByAge } from './attendanceScope';
 
 const site = (id: string, p: Partial<Site> = {}): Site => ({
   id,
@@ -23,9 +23,9 @@ const att = (
   status,
 });
 
-describe('splitByArchive', () => {
-  it('faol va yaqinda tugagan obyektlar darhol, arxivdagilar keyin yuklanadi', () => {
-    const r = splitByArchive(
+describe('splitByAge', () => {
+  it('faol va yaqinda tugagan obyektlar darhol, eskilari keyin yuklanadi', () => {
+    const r = splitByAge(
       [
         site('a'),
         site('f', { status: 'finished', finishedAt: '2026-11-29T10:00:00Z' }),

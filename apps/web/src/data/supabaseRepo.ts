@@ -3,7 +3,7 @@ import { toIsoDate, type Attendance, type AttendanceChange } from '@usta/core';
 import { isNative } from '@/lib/native';
 import { isOffline, withTimeout } from '@/lib/net';
 import { supabase } from '@/lib/supabase';
-import { splitByArchive } from './attendanceScope';
+import { splitByAge } from './attendanceScope';
 import { createLocalCache } from './localCache';
 import type { AttendanceChangeRow, AttendanceRow, Database } from './database.types';
 import {
@@ -219,8 +219,8 @@ async function fetchTeamData(teamId: string): Promise<TeamData> {
   // RLS faqat o‘z brigadani beradi; bir nechta brigada bo‘lsa (keyin) — team_id bo‘yicha
   const sites = siteRows.filter((s) => s.team_id === teamId).map(siteFromRow);
   const siteIds = new Set(sites.map((s) => s.id));
-  // Davomat — eng katta jadval: arxivdagi obyektlarniki kerak bo‘lganda olinadi
-  const { now, later } = splitByArchive(sites, toIsoDate(new Date()));
+  // Davomat — eng katta jadval: eski tugagan obyektlarniki kerak bo‘lganda olinadi
+  const { now, later } = splitByAge(sites, toIsoDate(new Date()));
   return {
     team: teamFromRow(teamRes.data!),
     workers: workers.filter((w) => w.team_id === teamId && !w.archived).map(workerFromRow),
@@ -280,7 +280,7 @@ export function createSupabaseRepo(): Repo {
     return d;
   }
 
-  /** Android: arxiv davomati va davomat tarixi ham telefonda bo‘lsin (oflaynda ochilishi uchun) */
+  /** Android: eski obyektlar davomati va davomat tarixi ham telefonda bo‘lsin (oflaynda ochilishi uchun) */
   async function warm(userId: string, d: TeamData): Promise<void> {
     const missing = cache.archiveMissing(userId, d.deferredSiteIds ?? []);
     if (missing.length) cache.saveArchive(userId, missing, await fetchAttendance(missing));

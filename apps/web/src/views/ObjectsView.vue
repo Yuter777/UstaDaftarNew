@@ -7,6 +7,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useFmt } from '@/composables/useFmt';
 import { useDataStore } from '@/stores/data';
 import { maybeOpenGuide } from '@/lib/guide';
+import FinishedSites from '@/components/FinishedSites.vue';
 import SiteCard from '@/components/SiteCard.vue';
 import LoadError from '@/components/LoadError.vue';
 import Segmented from '@/components/ui/Segmented.vue';
@@ -127,7 +128,14 @@ const initials = computed(() => {
         @retry="data.load(true)"
       />
       <template v-else>
-        <SiteCard v-for="s in list" :key="s.id" :site="s" />
+        <FinishedSites
+          v-if="tab === 'finished' && list.length"
+          :sites="list"
+          class="col-span-full"
+        />
+        <template v-else>
+          <SiteCard v-for="s in list" :key="s.id" :site="s" />
+        </template>
         <EmptyState
           v-if="list.length === 0 && tab === 'active'"
           class="col-span-full"

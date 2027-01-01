@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue';
 import { useDataStore } from '@/stores/data';
 
 /**
- * Arxivdagi obyektlar davomati ilova ochilganda yuklanmaydi (trafik tejaladi) —
+ * Eski tugagan obyektlar davomati ilova ochilganda yuklanmaydi (trafik tejaladi) —
  * uni ko‘rsatadigan sahifa shu composable bilan so‘raydi.
  */
 export function useSiteAttendance(siteIds: () => readonly string[]) {

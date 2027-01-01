@@ -59,11 +59,6 @@ export const router = createRouter({
       meta: { nav: true },
     },
     {
-      path: '/archive',
-      name: 'archive',
-      component: () => import('@/views/ArchiveView.vue'),
-    },
-    {
       path: '/share/:token',
       name: 'shared',
       component: () => import('@/views/SharedView.vue'),

@@ -16,7 +16,6 @@ export const paths = {
   people: '/people',
   person: (id: string) => `/people/${id}`,
   profile: '/profile',
-  archive: '/archive',
   /** Shogirdga yuboriladigan ommaviy link (faqat ko‘rish) */
   share: (token: string) => `/share/${token}`,
   login: '/login',

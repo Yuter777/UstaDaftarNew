@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { paths } from '@/router/paths';
 import { computed } from 'vue';
-import { Archive, House, Plus, UserRound, UsersRound } from 'lucide-vue-next';
+import { House, Plus, UserRound, UsersRound } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useDataStore } from '@/stores/data';
@@ -25,13 +25,6 @@ const items = computed(() => [
     icon: UsersRound,
     count: data.status === 'ready' ? data.workers.length : undefined,
     active: route.path.startsWith(paths.people),
-  },
-  {
-    to: paths.archive,
-    label: t('archive.title'),
-    icon: Archive,
-    count: undefined,
-    active: route.path.startsWith(paths.archive),
   },
   {
     to: paths.profile,

@@ -1,18 +1,18 @@
 /**
- * Trafikni tejash: arxivdagi obyektlar davomati ilova ochilganda yuklanmaydi.
- * Bosh ekranlar (obyektlar, odamlar balansi) faqat arxivlanmagan obyektlardan hisoblanadi,
- * arxivdagi davomat faqat shu obyekt / odam sahifasi / Excel ochilganda kerak bo‘ladi.
+ * Trafikni tejash: eski tugagan obyektlar davomati ilova ochilganda yuklanmaydi.
+ * Bosh ekranlar (obyektlar, odamlar balansi) uchun ular kerak emas,
+ * eskilarniki faqat shu obyekt / odam sahifasi / Excel ochilganda kerak bo‘ladi.
  */
-import { isArchived, type Attendance, type Site } from '@usta/core';
+import { isOldFinished, type Attendance, type Site } from '@usta/core';
 
 /** now — ochilishda yuklanadi; later — kerak bo‘lganda (`Repo.loadAttendance`) */
-export function splitByArchive(
+export function splitByAge(
   sites: readonly Site[],
   today: string,
 ): { now: string[]; later: string[] } {
   const now: string[] = [];
   const later: string[] = [];
-  for (const s of sites) (isArchived(s, today) ? later : now).push(s.id);
+  for (const s of sites) (isOldFinished(s, today) ? later : now).push(s.id);
   return { now, later };
 }
 

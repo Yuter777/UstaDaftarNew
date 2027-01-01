@@ -44,7 +44,7 @@ export interface TeamData {
   payments: Payment[];
   links: ShareLink[];
   /**
-   * Davomati hali yuklanmagan obyektlar (arxivdagilar; trafikni tejash uchun).
+   * Davomati hali yuklanmagan obyektlar (eski tugaganlar; trafikni tejash uchun).
    * Kerak bo‘lganda `Repo.loadAttendance` bilan olinadi. Yo‘q bo‘lsa — hammasi yuklangan.
    */
   deferredSiteIds?: string[];
@@ -81,7 +81,7 @@ export interface Repo {
   saveLang(lang: Locale): Promise<void>;
 
   // --- o‘qish ---
-  /** Arxivdagi obyektlar davomatisiz (`TeamData.deferredSiteIds`) */
+  /** Eski tugagan obyektlar davomatisiz (`TeamData.deferredSiteIds`) */
   loadTeamData(): Promise<TeamData>;
   /** Android: telefondagi nusxa darhol ko‘rsatiladi, yangisi fonda yuklanadi. Yo‘q bo‘lsa — null */
   cachedTeamData?(): TeamData | null;

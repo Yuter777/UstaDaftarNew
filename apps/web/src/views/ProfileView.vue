@@ -2,7 +2,6 @@
 import { paths } from '@/router/paths';
 import { computed, onMounted, ref, watch } from 'vue';
 import {
-  Archive,
   BookOpen,
   ChevronRight,
   Download,
@@ -89,11 +88,7 @@ const monthOpen = ref(false);
 const siteOpen = ref(false);
 const months = computed(() => Array.from({ length: 6 }, (_, i) => addMonths(data.today, -i)));
 const reportMonth = ref(data.today);
-const exportSites = computed(() => [
-  ...data.activeSites,
-  ...data.finishedSites,
-  ...data.archivedSites,
-]);
+const exportSites = computed(() => [...data.activeSites, ...data.finishedSites]);
 
 async function downloadMonth() {
   await excel.month(reportMonth.value);
@@ -237,18 +232,6 @@ async function logout() {
     </div>
 
     <div class="card mt-4 divide-y divide-line">
-      <RouterLink :to="paths.archive" class="flex min-h-[72px] items-center gap-3 px-4 py-3">
-        <span class="flex size-11 items-center justify-center rounded-[12px] bg-bg text-muted">
-          <Archive :size="22" :stroke-width="2.25" />
-        </span>
-        <div class="min-w-0 flex-1">
-          <p class="text-18 font-bold">{{ t('profile.archive') }}</p>
-          <p class="text-15 text-muted">
-            {{ t('profile.archiveHint', { n: data.archivedSites.length }) }}
-          </p>
-        </div>
-        <ChevronRight :size="22" class="text-muted" />
-      </RouterLink>
       <button
         type="button"
         class="flex min-h-[64px] w-full items-center gap-3 px-4 text-left"

@@ -4,7 +4,7 @@ import {
   balanceForWorker,
   defaultEndDate,
   earnedFor,
-  isArchived,
+  isOldFinished,
   nextDayStatus,
   settleSite,
   usd,
@@ -258,11 +258,11 @@ describe('qoidalar', () => {
     expect(row(r, 'bekzod').remaining).toBe(-50_000);
   });
 
-  it('arxiv: finishedAt dan 2 kun o‘tgach', () => {
+  it('eski tugagan: finishedAt dan 2 kun o‘tgach', () => {
     const f = { status: 'finished' as const, finishedAt: '2026-01-18T10:00:00Z' };
-    expect(isArchived(f, '2026-01-19')).toBe(false);
-    expect(isArchived(f, '2026-01-20')).toBe(true);
-    expect(isArchived({ status: 'active' }, '2026-02-01')).toBe(false);
+    expect(isOldFinished(f, '2026-01-19')).toBe(false);
+    expect(isOldFinished(f, '2026-01-20')).toBe(true);
+    expect(isOldFinished({ status: 'active' }, '2026-02-01')).toBe(false);
   });
 
   it('katak aylanishi', () => {

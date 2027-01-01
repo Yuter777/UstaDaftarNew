@@ -7,7 +7,7 @@ import {
 } from '@usta/core';
 import { newId, newToken } from '@/lib/id';
 import { telegram } from '@/lib/telegram';
-import { splitByArchive } from './attendanceScope';
+import { splitByAge } from './attendanceScope';
 import { removeSite, removeWorker } from './offlineQueue';
 import type { AuthProvider, Repo, Session, SharedView, TeamData } from './repo';
 
@@ -134,9 +134,9 @@ export function createMockRepo(): Repo {
     },
 
     async loadTeamData() {
-      // Supabase’dagidek: arxivdagi obyektlar davomati keyin (loadAttendance) olinadi
+      // Supabase’dagidek: eski tugagan obyektlar davomati keyin (loadAttendance) olinadi
       const d = structuredClone(db());
-      const { later } = splitByArchive(d.sites, toIsoDate(new Date()));
+      const { later } = splitByAge(d.sites, toIsoDate(new Date()));
       const deferred = new Set(later);
       d.attendance = d.attendance.filter((a) => !deferred.has(a.objectId));
       return { ...d, deferredSiteIds: later };

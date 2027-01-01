@@ -3,7 +3,6 @@ import { paths } from '@/router/paths';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import {
   defaultEndDate,
-  isArchived,
   settleSite,
   type ObjectWorker,
   type SettleRow,
@@ -12,6 +11,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useFmt } from '@/composables/useFmt';
+import { useSiteAttendance } from '@/composables/useSiteAttendance';
 import { useSiteTotal } from '@/composables/useSiteTotal';
 import { telegram } from '@/lib/telegram';
 import { useDataStore } from '@/stores/data';
@@ -20,6 +20,7 @@ import TopBar from '@/components/ui/TopBar.vue';
 import BigButton from '@/components/ui/BigButton.vue';
 import Skeleton from '@/components/ui/Skeleton.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import LoadError from '@/components/LoadError.vue';
 import DateField from '@/components/DateField.vue';
 import NumberInput from '@/components/NumberInput.vue';
 import SiteTotalForm from '@/components/site/SiteTotalForm.vue';
@@ -34,6 +35,8 @@ const st = useSiteTotal();
 const { sum, currency, rate, source } = st;
 
 const site = computed(() => data.siteById.get(props.id));
+/** Eski tugagan obyekt bo‘lsa — davomati shu yerda yuklanadi */
+const att = useSiteAttendance(() => [props.id]);
 const finished = computed(() => site.value?.status === 'finished');
 const autoEnd = computed(() =>
   site.value ? (defaultEndDate(data.attendanceOf(site.value.id)) ?? data.today) : data.today,
@@ -54,11 +57,9 @@ function init(s: Site) {
   }
 }
 
-onMounted(async () => {
-  await data.load();
-  if (site.value) init(site.value);
-});
-watch(site, (s) => s && init(s));
+onMounted(() => data.load());
+// Davomat yuklangach — tugash kuni oxirgi ishlagan kundan olinadi
+watch([site, att.ready], ([s, ready]) => s && ready && init(s), { immediate: true });
 
 /** Ishlagan kunlar (kamida bitta odam kelgan kunlar) */
 const workDays = computed(() => {
@@ -100,10 +101,6 @@ function rowNote(r: SettleRow): string {
   return days;
 }
 
-const canReopen = computed(
-  () => finished.value && site.value && !isArchived(site.value, data.today),
-);
-
 async function confirm() {
   tried.value = true;
   const s = site.value;
@@ -135,7 +132,7 @@ async function reopen() {
 
 <template>
   <main class="page page-narrow pb-[140px]">
-    <template v-if="data.status === 'ready' && site && preview">
+    <template v-if="data.status === 'ready' && site && preview && att.ready.value">
       <TopBar
         :title="finished ? t('finish.finishedTitle') : t('finish.title')"
         :subtitle="site.name"
@@ -281,16 +278,19 @@ async function reopen() {
           <BigButton v-if="!finished" :disabled="saving" @click="confirm">
             {{ t('finish.confirm') }}
           </BigButton>
-          <BigButton v-else-if="canReopen" variant="dark" @click="reopen">
+          <BigButton v-else variant="dark" @click="reopen">
             {{ t('finish.reopen') }}
           </BigButton>
-          <p class="mt-2 text-center text-14 text-muted">{{ t('finish.archiveNote') }}</p>
+          <p v-if="!finished" class="mt-2 text-center text-14 text-muted">
+            {{ t('finish.afterNote') }}
+          </p>
         </div>
       </div>
     </template>
 
     <div v-else class="pt-6">
-      <Skeleton v-if="data.status !== 'ready'" :h="120" :rows="4" />
+      <LoadError v-if="att.failed.value" @retry="att.retry()" />
+      <Skeleton v-else-if="data.status !== 'ready' || site" :h="120" :rows="4" />
       <EmptyState v-else :title="t('site.notFound')" />
     </div>
   </main>

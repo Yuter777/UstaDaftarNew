@@ -1,7 +1,7 @@
 /**
  * Telefondagi nusxa (localStorage) — ilova internetsiz ochilishi uchun:
- *   snapshot — arxivdan tashqari hamma ma’lumot; yuborilgan har bir amal bilan yangilanadi
- *   archive  — arxivdagi obyektlar davomati
+ *   snapshot — eski tugagan obyektlar davomatidan tashqari hamma ma’lumot; yuborilgan har bir amal bilan yangilanadi
+ *   archive  — eski tugagan obyektlar davomati
  *   changes  — davomat tarixi
  * Hammasi foydalanuvchiga bog‘langan: boshqa akkaunt ma’lumoti ko‘rinmaydi.
  */

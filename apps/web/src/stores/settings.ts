@@ -32,6 +32,25 @@ function prefersDark(): boolean {
   }
 }
 
+/** «Tugagan» obyektlar ko‘rinishi: katta karta, ro‘yxat yoki kichik kataklar */
+export type FinishedView = 'block' | 'list' | 'small';
+const FINISHED_VIEW_KEY = 'usta-daftar:finished-view';
+/** Shundan ko‘p tugagan obyekt bo‘lsa, katta kartalar uzun scroll bo‘ladi — standart ro‘yxat */
+const MANY_FINISHED = 8;
+
+export function defaultFinishedView(count: number): FinishedView {
+  return count > MANY_FINISHED ? 'list' : 'block';
+}
+
+function storedFinishedView(): FinishedView | null {
+  try {
+    const v = localStorage.getItem(FINISHED_VIEW_KEY);
+    return v === 'block' || v === 'list' || v === 'small' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 const FALLBACK_BG = { dark: '#141311', light: '#f4f2ee' } as const;
 
 function applyTheme(t: 'dark' | 'light') {
@@ -119,5 +138,26 @@ export const useSettingsStore = defineStore('settings', () => {
     theme.value = t;
   }
 
-  return { locale, adopt, choose, theme, effectiveTheme, setTheme };
+  // --- tugagan obyektlar ko‘rinishi ---
+  /** null — foydalanuvchi hali tanlamagan (`defaultFinishedView`) */
+  const finishedView = ref<FinishedView | null>(storedFinishedView());
+  function setFinishedView(v: FinishedView) {
+    finishedView.value = v;
+    try {
+      localStorage.setItem(FINISHED_VIEW_KEY, v);
+    } catch {
+      /* empty */
+    }
+  }
+
+  return {
+    locale,
+    adopt,
+    choose,
+    theme,
+    effectiveTheme,
+    setTheme,
+    finishedView,
+    setFinishedView,
+  };
 });

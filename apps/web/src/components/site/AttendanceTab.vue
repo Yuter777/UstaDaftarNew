@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { CalendarClock, ChevronLeft, ChevronRight, History, Plus, X } from 'lucide-vue-next';
 import { addDays, addMonths, weekDates, type Site } from '@usta/core';
 import { useI18n } from 'vue-i18n';
@@ -21,7 +21,15 @@ const f = useFmt();
 const data = useDataStore();
 
 const mode = ref<'week' | 'month'>('week');
-const anchor = ref(data.today);
+/** Tugagan obyekt — oxirgi ish haftasidan ochiladi (bugungi hafta unda bo‘sh) */
+const anchor = ref((props.site.status === 'finished' && props.site.endDate) || data.today);
+// Qayta ochildi — yana bugungi hafta
+watch(
+  () => props.site.status,
+  (status) => {
+    if (status === 'active') anchor.value = data.today;
+  },
+);
 const members = computed(() => data.membersOf(props.site.id));
 /** Hafta doim dushanbadan yakshanbagacha */
 const week = computed(() => weekDates(anchor.value));

@@ -7,7 +7,7 @@ import {
   usd,
   uzs,
   WORK_DAYS_PER_MONTH,
-  ARCHIVE_AFTER_DAYS,
+  OLD_FINISHED_DAYS,
 } from './index.ts';
 
 describe('money', () => {
@@ -46,6 +46,6 @@ describe('money', () => {
 
   it('konstantalar', () => {
     expect(WORK_DAYS_PER_MONTH).toBe(26);
-    expect(ARCHIVE_AFTER_DAYS).toBe(2);
+    expect(OLD_FINISHED_DAYS).toBe(2);
   });
 });

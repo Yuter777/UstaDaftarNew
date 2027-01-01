@@ -23,7 +23,7 @@ export function useExcel() {
     };
   }
 
-  /** Arxivdagi obyektlar davomati oldindan yuklanmagan — eksportdan oldin olinadi */
+  /** Eski tugagan obyektlar davomati oldindan yuklanmagan — eksportdan oldin olinadi */
   async function needAttendance(siteIds: readonly string[]) {
     if (!(await data.ensureAttendance(siteIds))) throw new Error('attendance');
   }

@@ -86,7 +86,7 @@ async function save() {
   }
 }
 
-/** Arxivdagi obyektlar ham ko‘rsatiladi — ularning davomati shu yerda yuklanadi */
+/** Eski tugagan obyektlar ham ko‘rsatiladi — ularning davomati shu yerda yuklanadi */
 const att = useSiteAttendance(() => data.sitesOfWorker(props.id).map((s) => s.id));
 
 const bySite = computed(() =>

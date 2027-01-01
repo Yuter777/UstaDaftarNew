@@ -46,14 +46,14 @@ function teamData(): TeamData {
   };
 }
 
-describe('data store: arxiv davomati kerak bo‘lganda yuklanadi', () => {
+describe('data store: eski obyekt davomati kerak bo‘lganda yuklanadi', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.resetAllMocks();
     repo.loadTeamData.mockResolvedValue(teamData());
   });
 
-  it('arxivdagi obyekt so‘ralganda bir marta yuklanadi', async () => {
+  it('eski tugagan obyekt so‘ralganda bir marta yuklanadi', async () => {
     repo.loadAttendance.mockResolvedValue([att('x', '2026-01-05')]);
     const d = useDataStore();
     await d.load();
@@ -93,6 +93,34 @@ describe('data store: arxiv davomati kerak bo‘lganda yuklanadi', () => {
     expect(d.hasAttendance('x')).toBe(true);
     expect(await d.ensureAttendance(['x'])).toBe(true);
     expect(repo.loadAttendance).not.toHaveBeenCalled();
+  });
+});
+
+describe('data store: tugagan obyektlar', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.resetAllMocks();
+  });
+
+  it('qancha vaqt o‘tsa ham «Tugagan»da turadi, oxirgisi tepada', async () => {
+    const d0 = teamData();
+    d0.sites.push(site('y', { status: 'finished', finishedAt: new Date().toISOString() }));
+    repo.loadTeamData.mockResolvedValue(d0);
+    const d = useDataStore();
+    await d.load();
+    expect(d.finishedSites.map((s) => s.id)).toEqual(['y', 'x']);
+    expect(d.activeSites.map((s) => s.id)).toEqual(['a']);
+  });
+
+  it('eski obyekt qayta ochilgan, nusxada davomati yo‘q — darhol yuklanadi', async () => {
+    const d0 = teamData();
+    d0.sites = [site('a'), site('x')];
+    repo.loadTeamData.mockResolvedValue(d0);
+    repo.loadAttendance.mockResolvedValue([att('x', '2026-01-05')]);
+    const d = useDataStore();
+    await d.load();
+    await vi.waitFor(() => expect(d.hasAttendance('x')).toBe(true));
+    expect(d.attendanceOf('x')).toEqual([att('x', '2026-01-05')]);
   });
 });
 
@@ -200,7 +228,7 @@ describe('data store: telefondagi nusxa va fonda yangilash', () => {
     await vi.waitFor(() => expect(d.attendance).toHaveLength(1));
   });
 
-  it('refresh ochilgan arxiv davomatini saqlaydi; reset dan keyin eski javob qo‘llanmaydi', async () => {
+  it('refresh ochilgan eski obyekt davomatini saqlaydi; reset dan keyin eski javob qo‘llanmaydi', async () => {
     repo.loadTeamData.mockImplementation(async () => teamData());
     repo.loadAttendance.mockResolvedValue([att('x', '2026-01-05')]);
     const d = useDataStore();

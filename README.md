@@ -47,7 +47,7 @@ Hammasi bitta joyda: `apps/web/src/router/paths.ts`.
 | `/sites/:id` (`?tab=money`) | Obyekt: davomat / pul               |
 | `/sites/:id/finish`         | Ish tugadi                          |
 | `/people`, `/people/:id`    | Odamlar, odam sahifasi              |
-| `/profile`, `/archive`      | Profil, arxiv                       |
+| `/profile`                  | Profil                              |
 | `/share/:token`             | Shogirdga yuborilgan link (ommaviy) |
 | `/login`                    | Kirish                              |
 | `/privacy.html`             | Maxfiylik siyosati (statik)         |
@@ -82,7 +82,7 @@ Qat’iy `text-[18px]` ishlatmang.
 Hamma fayllar (shrift ham) ilova ichida — internetsiz ochiladi. Kirish faqat Telegram orqali.
 
 - `import.meta.env.MODE === 'android'` → `isNative` (`src/lib/native.ts`); saytda plaginlar yuklanmaydi.
-- Yozuvlar oflayn navbatda, ma’lumot nusxasi telefonda (`src/data/localCache.ts`): arxiv va davomat tarixi ham.
+- Yozuvlar oflayn navbatda, ma’lumot nusxasi telefonda (`src/data/localCache.ts`): eski obyektlar davomati va davomat tarixi ham.
 - Internet qaytganda navbat yuboriladi va hammasi qayta yuklanadi; qolgan yozuvlar soni tepada ko‘rinadi.
 - Internet shart: birinchi kirish, shogirdga **yangi** link yaratish, yangi dollar kursi.
 

@@ -2,7 +2,6 @@
 import { paths } from '@/router/paths';
 import { computed, onMounted, ref } from 'vue';
 import { Flag, Pencil, Plus } from 'lucide-vue-next';
-import { isArchived } from '@usta/core';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useFmt } from '@/composables/useFmt';
@@ -33,17 +32,13 @@ const excel = useExcel();
 onMounted(() => data.load());
 
 const site = computed(() => data.siteById.get(props.id));
-/** Arxivdagi obyekt bo‘lsa — davomati shu yerda yuklanadi */
+/** Eski tugagan obyekt bo‘lsa — davomati shu yerda yuklanadi */
 const att = useSiteAttendance(() => [props.id]);
 
 const tab = computed<'att' | 'money'>({
   get: () => (route.query.tab === 'money' ? 'money' : 'att'),
   set: (v) => router.replace({ query: v === 'money' ? { tab: 'money' } : {} }),
 });
-
-const canReopen = computed(
-  () => site.value?.status === 'finished' && !isArchived(site.value, data.today),
-);
 
 async function reopen() {
   if (site.value && (await data.reopenSite(site.value.id))) ui.toast(t('finish.reopened'), 'ok');
@@ -79,7 +74,6 @@ const editOpen = ref(false);
       >
         <span class="text-16 font-bold">{{ t('site.finished') }}</span>
         <button
-          v-if="canReopen"
           type="button"
           class="h-[40px] rounded-[10px] bg-surface px-3 text-15 font-bold"
           @click="reopen"

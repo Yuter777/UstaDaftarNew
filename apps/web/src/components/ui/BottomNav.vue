@@ -24,7 +24,7 @@ const items = [
     to: paths.profile,
     key: 'nav.profile',
     icon: UserRound,
-    match: (p: string) => p.startsWith(paths.profile) || p.startsWith(paths.archive),
+    match: (p: string) => p.startsWith(paths.profile),
   },
 ];
 </script>

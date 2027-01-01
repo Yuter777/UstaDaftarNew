@@ -1,4 +1,4 @@
-import { ARCHIVE_AFTER_DAYS, WORK_DAYS_PER_MONTH } from './constants.ts';
+import { OLD_FINISHED_DAYS, WORK_DAYS_PER_MONTH } from './constants.ts';
 import { daysBetween } from './dates.ts';
 import { toUzs } from './money.ts';
 import type { Attendance, DayStatus, ObjectWorker, PayType, Payment, Site } from './types.ts';
@@ -218,10 +218,10 @@ export function defaultEndDate(
   return last;
 }
 
-/** Arxiv: finished va finishedAt dan 2 kun o‘tgan */
-export function isArchived(site: Pick<Site, 'status' | 'finishedAt'>, today: string): boolean {
+/** Eski tugagan obyekt: finishedAt dan 2 kun o‘tgan. Ekranda farqi yo‘q — «Tugagan» ro‘yxatida turadi */
+export function isOldFinished(site: Pick<Site, 'status' | 'finishedAt'>, today: string): boolean {
   if (site.status !== 'finished' || !site.finishedAt) return false;
-  return daysBetween(site.finishedAt.slice(0, 10), today) >= ARCHIVE_AFTER_DAYS;
+  return daysBetween(site.finishedAt.slice(0, 10), today) >= OLD_FINISHED_DAYS;
 }
 
 /** Davomat katagi bosilganda: bo‘sh → full → half → absent → bo‘sh */
